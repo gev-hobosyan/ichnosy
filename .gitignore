@@ -2,4 +2,5 @@
 .env*
 .idea
 
+NOTES.md
 .DS_Store
