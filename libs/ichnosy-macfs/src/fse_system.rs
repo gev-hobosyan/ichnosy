@@ -4,12 +4,13 @@ use std::path::Path;
 use std::ptr::NonNull;
 use std::slice::from_raw_parts;
 use std::sync::{mpsc};
-use std::sync::mpsc::{Receiver};
+use std::sync::mpsc::{Receiver, TryRecvError};
 use dispatch2::{DispatchQueue, DispatchQueueAttr, DispatchRetained};
 use objc2_core_foundation::{kCFTypeArrayCallBacks, CFArray, CFRetained, CFString, CFIndex};
 use objc2_core_services::{kFSEventStreamEventIdSinceNow, FSEventStreamContext, FSEventStreamCreate, FSEventStreamRef, kFSEventStreamCreateFlagFileEvents, ConstFSEventStreamRef, FSEventStreamEventFlags, FSEventStreamEventId, FSEventStreamSetDispatchQueue, FSEventStreamStart, FSEventStreamShow, FSEventStreamStop, FSEventStreamRelease};
-use crate::event::FSEvent;
+use crate::event::{FSEvent, FSEventType};
 use crate::fs_error::FSError;
+use crate::fs_event::FSEventFlag;
 use crate::fs_state::FSState;
 
 #[derive(Debug)]
@@ -91,7 +92,9 @@ impl FSESystem {
         })
     }
 
-    pub unsafe fn watch(self) -> Result<(), FSError> {
+    pub unsafe fn watch(self, closure: fn(
+        event: FSEvent
+    ) -> Result<(), FSError>) -> Result<(), FSError> {
         let error_rx = &self.receivers.0;
         let event_rx = &self.receivers.1;
 
@@ -111,10 +114,20 @@ impl FSESystem {
                 return Err(err)
             }
 
-            let event = event_rx.try_recv();
+            let msg = event_rx.try_recv();
 
-            if event.is_ok() {
-                println!("{:?}", event);
+            match msg {
+                Ok(event) => {
+                    closure(event)?;
+                }
+                Err(err) => {
+                    match err {
+                        TryRecvError::Empty => {}
+                        TryRecvError::Disconnected => {
+                            return Err(FSError::ChannelDisconnected)
+                        }
+                    }
+                }
             }
         }
     }
@@ -163,7 +176,7 @@ unsafe extern "C-unwind" fn callback(
         .zip(ids)
         .for_each(|((path, flag), id)| {
             if !path.contains("target") && !path.contains("~") && !path.contains(".idea") {
-                event_tx.send(FSEvent::Test).unwrap();
+                event_tx.send(FSEvent::new(FSEventType::Test, path, FSEventFlag::from_bits(*flag), id.clone())).unwrap();
             }
         })
 }

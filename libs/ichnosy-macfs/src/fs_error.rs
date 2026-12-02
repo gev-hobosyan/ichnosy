@@ -3,7 +3,8 @@ use std::fmt::{Display, Formatter};
 #[derive(Debug)]
 pub enum FSError {
     NoSuchDirectory,
-    DirsRequired
+    DirsRequired,
+    ChannelDisconnected
 }
 
 impl Display for FSError {
@@ -13,6 +14,7 @@ impl Display for FSError {
         match self {
             FSError::NoSuchDirectory => {}
             FSError::DirsRequired => {}
+            _ => {}
         }
 
         Ok(())

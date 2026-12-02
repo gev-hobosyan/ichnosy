@@ -8,22 +8,17 @@ use std::sync::Mutex;
 use crate::fs_error::FSError;
 use crate::fse_system::FSESystem;
 
-#[derive(Debug)]
-struct State {
-    string: Mutex<String>
-}
-
 fn main() {
     unsafe {
-        let state = State {
-            string: Mutex::new("test".to_string()),
-        };
-
         let fse_system: Result<FSESystem, FSError> = FSESystem::new(vec![
             "/Users/gevorghobosyan/ichnosy-tests".to_string()
         ]);
 
-        fse_system.unwrap().watch().unwrap();
+        fse_system.unwrap().watch(|event| {
+            println!("Printed from another crate: {:?}", event);
+
+            Ok(())
+        }).unwrap();
     }
 }
 

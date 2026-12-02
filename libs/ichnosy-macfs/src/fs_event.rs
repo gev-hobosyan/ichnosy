@@ -30,30 +30,40 @@ pub(crate) enum FSEventFlag {
 
 impl FSEventFlag {
     const ALL: [FSEventFlag; 24] = [
-        None,
+        // Additional actions required
         MustScanSubDirs,
         UserDropped,
         KernelDropped,
         IdsWrapped,
-        HistoryDone,
-        RootChanged,
-        Mount,
-        Unmount,
+
+        // Item types
+        ItemIsFile,
+        ItemIsDir,
+        ItemIsSymlink,
+        ItemIsHardLink,
+        ItemIsLastHardLink,
+
+        // Metadata related changes
         ItemCreated,
         ItemRemoved,
         InodeMetaMod,
         ItemRenamed,
+
+        // Item modified internally
         ItemModified,
+        // Item Finder specific modifications
         ItemFinderInfoMod,
         ItemChangeOwner,
         ItemXattrMod,
-        ItemIsFile,
-        ItemIsDir,
-        ItemIsSymlink,
+
+        // Not important now
+        HistoryDone,
+        RootChanged,
+        Mount,
+        Unmount,
         OwnEvent,
-        ItemIsHardLink,
-        ItemIsLastHardLink,
-        ItemCloned
+        ItemCloned,
+        None,
     ];
     
     pub(crate) fn from_bits(value: u32) -> Vec<Self> {
