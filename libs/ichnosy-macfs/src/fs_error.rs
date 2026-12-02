@@ -4,7 +4,10 @@ use std::fmt::{Display, Formatter};
 pub enum FSError {
     NoSuchDirectory,
     DirsRequired,
-    ChannelDisconnected
+    ErrorWhileParsingPaths,
+    ChannelDisconnected,
+    AdditionalActionsRequired,
+    UnrecognisedEvent
 }
 
 impl Display for FSError {

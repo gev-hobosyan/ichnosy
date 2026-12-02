@@ -1,6 +1,6 @@
 use crate::fs_event::FSEventFlag::*;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum FSEventFlag {
     None,
     MustScanSubDirs,

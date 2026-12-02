@@ -1,5 +1,7 @@
 use objc2_core_services::FSEventStreamEventId;
-use crate::fs_event::FSEventFlag;
+use crate::fs_error::FSError;
+use crate::fs_event::FSEventFlag::{self, *};
+use self::FSEventType::*;
 
 #[derive(Debug)]
 pub struct FSEvent {
@@ -22,5 +24,85 @@ impl FSEvent {
 
 #[derive(Debug)]
 pub enum FSEventType {
-    Test
+    FileCreated,
+    FileEdited,
+    FileCloned,
+    FileRemoved,
+    FileRenamed,
+
+    DirCreated,
+    DirCloned,
+    DirRemoved,
+    DirRenamed
+}
+
+impl TryFrom<u8> for FSEventType {
+    type Error = FSError;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        match value {
+            0x11 => Ok(FileCreated),
+            0x12 => Ok(FileEdited),
+            0x13 => Ok(FileCloned),
+            0x14 => Ok(FileRemoved),
+            0x15 => Ok(FileRenamed),
+
+            0x21 => Ok(DirCreated),
+            0x23 => Ok(DirCloned),
+            0x24 => Ok(DirRemoved),
+            0x25 => Ok(DirRenamed),
+            _ => Err(FSError::UnrecognisedEvent)
+        }
+    }
+}
+
+impl TryFrom<Vec<FSEventFlag>> for FSEventType {
+    type Error = FSError;
+
+    fn try_from(value: Vec<FSEventFlag>) -> Result<Self, Self::Error> {
+        if value.contains(&MustScanSubDirs) ||
+            value.contains(&UserDropped) ||
+            value.contains(&KernelDropped) ||
+            value.contains(&IdsWrapped)
+        {
+            return Err(FSError::AdditionalActionsRequired)
+        }
+
+        let mut res = 0x00u8;
+        
+        let Some(item_type) = value.get(0) else {
+            return Err(FSError::UnrecognisedEvent)
+        };
+        
+        let Some(action) = value.get(1) else {
+            return Err(FSError::UnrecognisedEvent)
+        };
+        
+        res = res | match item_type {
+            ItemIsFile => 0x10,
+            ItemIsDir => 0x20,
+            _ => 0x30
+        };
+        
+        res = res | match action {
+            ItemCreated => {
+                if value.contains(&ItemRenamed) || value.contains(&ItemRemoved) {
+                    0x04
+                } else {
+                    0x01
+                }
+            }
+            ItemModified => 0x02,
+            ItemCloned => 0x03,
+            ItemRemoved => 0x04,
+            ItemRenamed => 0x05,
+            _ => 0x00
+        };
+
+        if item_type == &ItemIsFile && action != &ItemCreated && value.contains(&ItemModified) {
+            res = res | 0x02;
+        }
+        
+        Self::try_from(res)
+    }
 }

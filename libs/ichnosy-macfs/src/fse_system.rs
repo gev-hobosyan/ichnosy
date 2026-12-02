@@ -110,7 +110,6 @@ impl FSESystem {
             let msg = error_rx.try_recv();
 
             if let Ok(err) = msg {
-                println!("{}", err);
                 return Err(err)
             }
 
@@ -163,9 +162,15 @@ unsafe extern "C-unwind" fn callback(
     let error_tx = (*state).error_channel.clone();
 
     let paths = unsafe { from_raw_parts(event_paths.as_ptr() as *const *const c_char, num_events) };
-    let paths: Vec<&str> = paths.into_iter().map(|entry| {
-        CStr::from_ptr(*entry).to_str().unwrap()
+    let paths: Result<Vec<&str>, _> = paths.into_iter().map(|entry| {
+        CStr::from_ptr(*entry).to_str()
     }).collect();
+
+    let Ok(paths) = paths else {
+        error_tx.send(FSError::AdditionalActionsRequired).unwrap();
+
+        return;
+    };
 
     let flags = unsafe { from_raw_parts(flags.as_ptr(), num_events) };
     let ids = unsafe { from_raw_parts(ids.as_ptr(), num_events) };
@@ -176,7 +181,17 @@ unsafe extern "C-unwind" fn callback(
         .zip(ids)
         .for_each(|((path, flag), id)| {
             if !path.contains("target") && !path.contains("~") && !path.contains(".idea") {
-                event_tx.send(FSEvent::new(FSEventType::Test, path, FSEventFlag::from_bits(*flag), id.clone())).unwrap();
+                let flags = FSEventFlag::from_bits(*flag);
+
+                let event_type = FSEventType::try_from(flags.clone());
+
+                if let Err(err) = event_type{
+                    error_tx.send(err).unwrap();
+
+                    return;
+                }
+
+                event_tx.send(FSEvent::new(event_type.unwrap(), path, flags, id.clone())).unwrap();
             }
         })
 }
