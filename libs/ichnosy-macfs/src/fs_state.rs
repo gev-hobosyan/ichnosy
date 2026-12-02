@@ -1,5 +1,4 @@
-use std::sync::mpsc;
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::mpsc::{Sender};
 use crate::event::FSEvent;
 use crate::fs_error::FSError;
 

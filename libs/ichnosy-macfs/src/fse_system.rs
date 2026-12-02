@@ -1,12 +1,10 @@
 use std::ffi::{c_char, c_void, CStr};
-use std::fmt::{Debug, Display};
+use std::fmt::{Debug};
 use std::path::Path;
 use std::ptr::NonNull;
 use std::slice::from_raw_parts;
-use std::sync::{mpsc, Mutex};
-use std::sync::mpsc::{Receiver, TryRecvError};
-use std::thread;
-use std::thread::JoinHandle;
+use std::sync::{mpsc};
+use std::sync::mpsc::{Receiver};
 use dispatch2::{DispatchQueue, DispatchQueueAttr, DispatchRetained};
 use objc2_core_foundation::{kCFTypeArrayCallBacks, CFArray, CFRetained, CFString, CFIndex};
 use objc2_core_services::{kFSEventStreamEventIdSinceNow, FSEventStreamContext, FSEventStreamCreate, FSEventStreamRef, kFSEventStreamCreateFlagFileEvents, ConstFSEventStreamRef, FSEventStreamEventFlags, FSEventStreamEventId, FSEventStreamSetDispatchQueue, FSEventStreamStart, FSEventStreamShow, FSEventStreamStop, FSEventStreamRelease};
