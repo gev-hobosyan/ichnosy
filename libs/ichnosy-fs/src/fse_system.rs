@@ -1,27 +1,53 @@
 use std::ffi::{c_char, c_void, CStr};
+use std::fmt::{Debug, Display};
+use std::path::Path;
 use std::ptr::NonNull;
 use std::slice::from_raw_parts;
+use std::sync::{mpsc, Mutex};
+use std::sync::mpsc::{Receiver, TryRecvError};
+use std::thread;
+use std::thread::JoinHandle;
 use dispatch2::{DispatchQueue, DispatchQueueAttr, DispatchRetained};
 use objc2_core_foundation::{kCFTypeArrayCallBacks, CFArray, CFRetained, CFString, CFIndex};
-use objc2_core_services::{kFSEventStreamEventIdSinceNow, FSEventStreamContext, FSEventStreamCreate, FSEventStreamRef, kFSEventStreamCreateFlagFileEvents, ConstFSEventStreamRef, FSEventStreamEventFlags, FSEventStreamEventId};
+use objc2_core_services::{kFSEventStreamEventIdSinceNow, FSEventStreamContext, FSEventStreamCreate, FSEventStreamRef, kFSEventStreamCreateFlagFileEvents, ConstFSEventStreamRef, FSEventStreamEventFlags, FSEventStreamEventId, FSEventStreamSetDispatchQueue, FSEventStreamStart, FSEventStreamShow, FSEventStreamStop, FSEventStreamRelease};
+use crate::event::FSEvent;
+use crate::fs_error::FSError;
+use crate::fs_state::FSState;
 
-pub struct FSESystem<S> {
-    state: S,
+#[derive(Debug)]
+pub struct FSESystem {
+    state: *mut FSState,
     context: FSEventStreamContext,
     paths_to_watch: Vec<String>,
     stream: FSEventStreamRef,
-    dispatch_queue: DispatchRetained<DispatchQueue>
+    dispatch_queue: DispatchRetained<DispatchQueue>,
+    receivers: (Receiver<FSError>, Receiver<FSEvent>)
 }
 
-impl<S> FSESystem<S> {
-    pub unsafe fn new(mut state: S, paths_to_watch: Vec<String>) -> Self {
-        let state_ptr = &mut state as *mut S as *mut c_void;
+impl FSESystem {
+    pub unsafe fn new(paths_to_watch: Vec<String>) -> Result<Self, FSError> {
+        if paths_to_watch.len() == 0 {
+            return Err(FSError::DirsRequired)
+        }
+
+        for path in &paths_to_watch {
+            if !Path::new(path).is_dir() {
+                return Err(FSError::NoSuchDirectory);
+            }
+        }
+
+        let (error_tx, error_rx) = mpsc::channel();
+        let (event_tx, event_rx) = mpsc::channel();
+
+        let state = FSState::new(error_tx, event_tx)?;
+
+        let state = Box::into_raw(Box::new(state));
 
         // Note: 0 is the only valid option for version
         // Apple documentation: https://developer.apple.com/documentation/coreservices/fseventstreamcontext?language=objc
         let mut context = FSEventStreamContext {
             version: 0,
-            info: state_ptr,
+            info: state as *mut c_void,
             retain: None,
             release: None,
             copyDescription: None,
@@ -54,15 +80,56 @@ impl<S> FSESystem<S> {
             )
         };
 
-        let dispatch_queue = 
+        let dispatch_queue =
             DispatchQueue::new("org.argo.ichnosy", DispatchQueueAttr::SERIAL);
-        
-        Self {
+
+        Ok(Self {
             state,
             context,
             paths_to_watch,
             stream,
             dispatch_queue,
+            receivers: (error_rx, event_rx),
+        })
+    }
+
+    pub unsafe fn watch(self) -> Result<(), FSError> {
+        let error_rx = &self.receivers.0;
+        let event_rx = &self.receivers.1;
+
+        FSEventStreamSetDispatchQueue(self.stream, Some(&self.dispatch_queue));
+
+        if !FSEventStreamStart(self.stream) {
+            panic!("err")
+        }
+
+        FSEventStreamShow(self.stream);
+
+        loop {
+            let msg = error_rx.try_recv();
+
+            if let Ok(err) = msg {
+                println!("{}", err);
+                return Err(err)
+            }
+
+            let event = event_rx.try_recv();
+
+            if event.is_ok() {
+                println!("{:?}", event);
+            }
+        }
+    }
+}
+
+impl Drop for FSESystem {
+    fn drop(&mut self) {
+        unsafe {
+            FSEventStreamStop(self.stream);
+            FSEventStreamSetDispatchQueue(self.stream, None);
+            FSEventStreamRelease(self.stream);
+
+            drop(Box::from_raw(self.state));
         }
     }
 }
@@ -78,22 +145,27 @@ unsafe extern "C-unwind" fn callback(
     if num_events == 0 {
         return;
     }
-    
+
+    let state = info as *mut FSState;
+
+    let event_tx = (*state).event_channel.clone();
+    let error_tx = (*state).error_channel.clone();
+
     let paths = unsafe { from_raw_parts(event_paths.as_ptr() as *const *const c_char, num_events) };
     let paths: Vec<&str> = paths.into_iter().map(|entry| {
         CStr::from_ptr(*entry).to_str().unwrap()
     }).collect();
-    
+
     let flags = unsafe { from_raw_parts(flags.as_ptr(), num_events) };
     let ids = unsafe { from_raw_parts(ids.as_ptr(), num_events) };
-    
+
     paths
         .into_iter()
         .zip(flags)
         .zip(ids)
         .for_each(|((path, flag), id)| {
             if !path.contains("target") && !path.contains("~") && !path.contains(".idea") {
-                
+                event_tx.send(FSEvent::Test).unwrap();
             }
         })
 }

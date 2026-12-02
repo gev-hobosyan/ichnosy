@@ -1,7 +1,11 @@
 mod fs_event;
 mod fse_system;
+mod fs_error;
+mod fs_state;
+mod event;
 
 use std::sync::Mutex;
+use crate::fs_error::FSError;
 use crate::fse_system::FSESystem;
 
 #[derive(Debug)]
@@ -15,9 +19,11 @@ fn main() {
             string: Mutex::new("test".to_string()),
         };
 
-        let fse_system = FSESystem::new(state, vec![
+        let fse_system: Result<FSESystem, FSError> = FSESystem::new(vec![
             "/Users/gevorghobosyan/ichnosy-tests".to_string()
         ]);
+
+        fse_system.unwrap().watch().unwrap();
     }
 }
 

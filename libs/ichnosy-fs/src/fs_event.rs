@@ -1,4 +1,3 @@
-use std::ffi::c_uint;
 use crate::fs_event::FSEventFlag::*;
 
 #[derive(Debug, Clone, Copy)]
