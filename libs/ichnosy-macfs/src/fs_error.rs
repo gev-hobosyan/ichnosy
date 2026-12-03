@@ -7,7 +7,8 @@ pub enum FSError {
     ErrorWhileParsingPaths,
     ChannelDisconnected,
     AdditionalActionsRequired,
-    UnrecognisedEvent
+    UnrecognisedEvent,
+    Stopped
 }
 
 impl Display for FSError {

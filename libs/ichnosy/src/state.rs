@@ -1,0 +1,111 @@
+use std::collections::HashMap;
+use std::fmt;
+use std::fmt::{Display, Formatter};
+use std::sync::{Arc, Mutex};
+use ichnosy_macfs::event::{FSEvent};
+
+#[derive(Debug)]
+pub(crate) struct State {
+    pub(crate) metadata: Metadata,
+    pub(crate) events: Arc<Mutex<Vec<Event>>>
+}
+
+#[derive(Debug)]
+pub(crate) struct Metadata {
+    version: String,
+    title: String,
+    tool: String,
+    duration: Mutex<u32>,
+    files: Mutex<HashMap<String, String>>
+}
+
+#[derive(Debug)]
+pub(crate) struct Event {
+    pub(crate) event: FSEvent,
+    pub(crate) timestamp: u32
+}
+
+impl Display for State {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.metadata)?;
+        let events = self.events.lock().unwrap();
+
+        for event in events.iter() {
+            write!(f, "{}", event)?;
+        }
+
+        Ok(())
+    }
+}
+
+impl Metadata {
+    pub(crate) fn new(version: String, title: String, tool: String, duration: u32, files: HashMap<String, String>) -> Self {
+        Self {
+            version,
+            title,
+            tool,
+            duration: Mutex::new(duration),
+            files: Mutex::new(files)
+        }
+    }
+}
+
+impl Event {
+    pub(crate) fn new(event: FSEvent, timestamp: u32) -> Self {
+        Self {
+            event,
+            timestamp,
+        }
+    }
+}
+
+impl State {
+    pub(crate) fn new() -> Self {
+        let metadata = Metadata::new("beta-0.1".to_string(), "Test".to_string(),
+                                     "ichnosy-test/beta-0.1".to_string(), 360000, HashMap::new());
+
+        Self {
+            metadata,
+            events: Arc::new(Mutex::new(vec![])),
+        }
+    }
+}
+
+impl Display for Metadata {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let Ok(duration) = self.duration.lock() else {
+            return Err(fmt::Error::default())
+        };
+
+        let Ok(files) = self.files.lock() else {
+            return Err(fmt::Error::default())
+        };
+
+        let mut files_str = "{".to_string();
+
+        for (filename, contents) in files.iter() {
+            files_str.push_str(&format!("\"{}\":\"{}\",", filename, contents.replace('"', r#"\""#)));
+        }
+
+        if files.len() != 0 {
+            files_str.pop();
+        }
+
+        files_str.push('}');
+
+        writeln!(f, "{{\"v\":\"{}\",\"title\":\"{}\",\"tool\":\"{}\",\"duration\":{},\"files\":{}}}",
+                 self.version, self.title, self.tool, duration, files_str)
+    }
+}
+
+impl Display for Event {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let event = &self.event;
+
+        let mut res = format!("[{}, {}, {}", self.timestamp, event.event_type(), event.path());
+
+        res += "]";
+
+        write!(f, "{res}\n")
+    }
+}

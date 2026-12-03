@@ -20,11 +20,11 @@ pub struct FSESystem {
     paths_to_watch: Vec<String>,
     stream: FSEventStreamRef,
     dispatch_queue: DispatchRetained<DispatchQueue>,
-    receivers: (Receiver<FSError>, Receiver<FSEvent>)
+    receivers: (Receiver<FSError>, Receiver<FSEvent>, Receiver<bool>),
 }
 
 impl FSESystem {
-    pub unsafe fn new(paths_to_watch: Vec<String>) -> Result<Self, FSError> {
+    pub unsafe fn new(paths_to_watch: Vec<String>, receiver: Receiver<bool>) -> Result<Self, FSError> {
         if paths_to_watch.len() == 0 {
             return Err(FSError::DirsRequired)
         }
@@ -88,25 +88,31 @@ impl FSESystem {
             paths_to_watch,
             stream,
             dispatch_queue,
-            receivers: (error_rx, event_rx),
+            receivers: (error_rx, event_rx, receiver),
         })
     }
 
-    pub unsafe fn watch(self, closure: fn(
-        event: FSEvent
-    ) -> Result<(), FSError>) -> Result<(), FSError> {
+    pub unsafe fn watch<T, F>(&self, mut closure: F) -> Result<T, FSError>
+    where F: FnMut(FSEvent) -> Result<T, FSError> {
         let error_rx = &self.receivers.0;
         let event_rx = &self.receivers.1;
+        let run_rx = &self.receivers.2;
 
         FSEventStreamSetDispatchQueue(self.stream, Some(&self.dispatch_queue));
 
         if !FSEventStreamStart(self.stream) {
             panic!("err")
         }
-
-        FSEventStreamShow(self.stream);
-
+        
         loop {
+            let msg = run_rx.try_recv();
+
+            if let Ok(running) = msg {
+                if !running {
+                    return Err(FSError::Stopped)
+                }
+            }
+
             let msg = error_rx.try_recv();
 
             if let Ok(err) = msg {

@@ -1,3 +1,4 @@
+use std::fmt::{Display, Formatter};
 use objc2_core_services::FSEventStreamEventId;
 use crate::fs_error::FSError;
 use crate::fs_event::FSEventFlag::{self, *};
@@ -19,6 +20,22 @@ impl FSEvent {
             flags,
             id,
         }
+    }
+
+    pub fn event_type(&self) -> &FSEventType {
+        &self.event_type
+    }
+
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    pub fn flags(&self) -> &Vec<FSEventFlag> {
+        &self.flags
+    }
+
+    pub fn id(&self) -> FSEventStreamEventId {
+        self.id
     }
 }
 
@@ -104,5 +121,23 @@ impl TryFrom<Vec<FSEventFlag>> for FSEventType {
         }
         
         Self::try_from(res)
+    }
+}
+
+impl Display for FSEventType {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let event_type = match self {
+            FileCreated => "file_created",
+            FileEdited => "file_edited",
+            FileCloned => "file_cloned",
+            FileRemoved => "file_removed",
+            FileRenamed => "file_renamed",
+            DirCreated => "dir_created",
+            DirCloned => "dir_cloned",
+            DirRemoved => "dir_removed",
+            DirRenamed => "dir_renamed",
+        };
+
+        write!(f, "{event_type}")
     }
 }
