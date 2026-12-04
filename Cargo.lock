@@ -287,6 +287,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "ichnosy-fs"
+version = "0.1.0"
+
+[[package]]
 name = "ichnosy-macfs"
 version = "0.1.0"
 dependencies = [
