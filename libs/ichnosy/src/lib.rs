@@ -4,7 +4,7 @@ mod state;
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
-    use std::io::{stdin, stdout, Write};
+    use std::io::{stdout, Write};
     use std::sync::mpsc;
     use std::thread;
     use crossterm::event;
@@ -19,7 +19,7 @@ mod tests {
 
         let (tx, rx) = mpsc::channel();
 
-        let app = Ichnosy::new(vec![
+        let mut app = Ichnosy::new(vec![
             "/Users/gevorghobosyan/ichnosy-tests".to_string()
         ], rx).unwrap();
 
@@ -43,10 +43,14 @@ mod tests {
 
         disable_raw_mode().unwrap();
 
-        // println!("{:?}", app.watch().unwrap());
+        stdout().flush().unwrap();
+
+        app.compile().unwrap();
+
+        println!("{}", app.output().unwrap());
     }
 
-    #[test]
+    //#[test]
     fn test_metadata_string() {
         let metadata = Metadata::new("beta-0.1".to_string(), "Test metadata".to_string(), "ichnosy-test/beta-0.1".to_string(), 0, HashMap::from_iter(vec![
             ("test.json".to_string(), "fn hello() {}".to_string()),

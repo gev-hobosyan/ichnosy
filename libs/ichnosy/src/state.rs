@@ -15,7 +15,7 @@ pub(crate) struct Metadata {
     version: String,
     title: String,
     tool: String,
-    duration: Mutex<u32>,
+    pub(crate) duration: u32,
     files: Mutex<HashMap<String, String>>
 }
 
@@ -44,7 +44,7 @@ impl Metadata {
             version,
             title,
             tool,
-            duration: Mutex::new(duration),
+            duration: duration,
             files: Mutex::new(files)
         }
     }
@@ -62,7 +62,7 @@ impl Event {
 impl State {
     pub(crate) fn new() -> Self {
         let metadata = Metadata::new("beta-0.1".to_string(), "Test".to_string(),
-                                     "ichnosy-test/beta-0.1".to_string(), 360000, HashMap::new());
+                                     "ichnosy-test/beta-0.1".to_string(), 0, HashMap::new());
 
         Self {
             metadata,
@@ -73,9 +73,7 @@ impl State {
 
 impl Display for Metadata {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let Ok(duration) = self.duration.lock() else {
-            return Err(fmt::Error::default())
-        };
+        let duration = self.duration;
 
         let Ok(files) = self.files.lock() else {
             return Err(fmt::Error::default())
@@ -102,7 +100,9 @@ impl Display for Event {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         let event = &self.event;
 
-        let mut res = format!("[{}, {}, {}", self.timestamp, event.event_type(), event.path());
+        let mut res = format!("[{}, \"{}\", \"{}\"", self.timestamp, event.event_type(), event.path());
+
+        // TODO: register file changes
 
         res += "]";
 
