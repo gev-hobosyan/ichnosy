@@ -1,8 +1,10 @@
 pub mod node;
 pub mod error;
+mod diff;
 
 #[cfg(test)]
 mod tests {
+    use crate::diff::Diff;
     use crate::node::{FSNode};
 
     #[test]
@@ -16,5 +18,15 @@ mod tests {
         println!("{:?}", test_file);
         println!("{:?}", test_file1);
         println!("{:?}", test_file2);
+    }
+
+    #[test]
+    fn test_diff() {
+        let before = "fn foo() {}\nfn hello() {}";
+        let after = "fn foo() {}\nfn how() {}\nfn you() {}";
+
+        let diff = Diff::scan(before, after);
+
+        println!("{:?}", diff);
     }
 }

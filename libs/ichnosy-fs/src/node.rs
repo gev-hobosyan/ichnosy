@@ -59,13 +59,12 @@ impl FSNode {
         Ok(Self::Root(root))
     }
 
-    pub fn find(&self, path: &str) -> Result<Self, Error> {
+    pub fn find(&self, path: &str) -> Result<&Self, Error> {
         let Self::Root(root) = &self else {
             return Err(Error::RootRequired);
         };
 
         let _path = path.replace(&root.path, "");
-        println!("{}", _path);
 
         let sliced: Vec<&str> = _path.split("/").collect();
         let mut current_index = 0;
@@ -100,7 +99,98 @@ impl FSNode {
             }
         }
 
-        Ok(current_node.clone())
+        Ok(current_node)
+    }
+
+    pub fn find_clone(&self, path: &str) -> Result<Self, Error> {
+        let node = self.find(path)?;
+
+        Ok(node.clone())
+    }
+
+    pub fn find_mut(&mut self, path: &str) -> Result<&mut Self, Error> {
+        let Self::Root(root) = &self else {
+            return Err(Error::RootRequired);
+        };
+
+        let _path = path.replace(&root.path, "");
+
+        let sliced: Vec<&str> = _path.split("/").collect();
+        let mut current_index = 0;
+        let mut current_node = self;
+
+        while current_index < sliced.len() {
+            let entry = sliced[current_index];
+            current_index += 1;
+
+            if entry == "" {
+                continue;
+            }
+
+            match current_node {
+                FSNode::Root(root) => {
+                    let Some(node) = root.children.get_mut(entry) else {
+                        return Err(Error::NotFound)
+                    };
+
+                    current_node = node;
+                }
+                FSNode::Dir(entries) => {
+                    let Some(node) = entries.get_mut(entry) else {
+                        return Err(Error::NotFound)
+                    };
+
+                    current_node = node;
+                }
+                FSNode::File(_) => {
+                    return Err(Error::NotFound)
+                }
+            }
+        }
+
+        Ok(current_node)
+    }
+
+    pub fn add_file(&mut self, path: &str) -> Result<(), Error> {
+        let split: Vec<&str> = path.split("/").collect();
+        let folder_path = Vec::from(&split[0..split.len() - 2]);
+
+        let folder = self.find_mut(&*String::from_iter(folder_path))?;
+
+        match folder {
+            FSNode::File(_) => {
+                return Err(Error::DirectoryRequired)
+            }
+            FSNode::Root(root) => {
+                root.children.insert(split.last().unwrap().to_string(), Self::file(path)?);
+            }
+            FSNode::Dir(children) => {
+                children.insert(split.last().unwrap().to_string(), Self::file(path)?);
+            }
+        }
+
+        Ok(())
+    }
+
+    pub fn add_dir(&mut self, path: &str) -> Result<(), Error> {
+        let split: Vec<&str> = path.split("/").collect();
+        let folder_path = Vec::from(&split[0..split.len() - 2]);
+
+        let folder = self.find_mut(&*String::from_iter(folder_path))?;
+
+        match folder {
+            FSNode::File(_) => {
+                return Err(Error::DirectoryRequired)
+            }
+            FSNode::Root(root) => {
+                root.children.insert(split.last().unwrap().to_string(), Self::dir(path)?);
+            }
+            FSNode::Dir(children) => {
+                children.insert(split.last().unwrap().to_string(), Self::dir(path)?);
+            }
+        }
+
+        Ok(())
     }
 }
 
