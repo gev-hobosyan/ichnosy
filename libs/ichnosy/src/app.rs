@@ -1,6 +1,6 @@
 use std::fs;
 use std::sync::mpsc::Receiver;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc};
 use std::time::{Duration, Instant};
 use ichnosy_fs::diff::Diff;
 use ichnosy_fs::node::FSNode;

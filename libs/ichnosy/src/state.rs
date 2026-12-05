@@ -133,10 +133,10 @@ impl Display for Event {
             for change in changes {
                 let change = match change {
                     Difference::Add(line, content) => {
-                        format!("\"add\", \"{}\",", content.replace('"', r#"\""#).replace('\n', r#"\n"#))
+                        format!("\"add\", {line}, \"{}\",", content.replace('"', r#"\""#).replace('\n', r#"\n"#))
                     }
                     Difference::Remove(line, content) => {
-                        format!("\"remove\", \"{}\",", content.replace('"', r#"\""#))
+                        format!("\"remove\", {line}, \"{}\",", content.replace('"', r#"\""#))
                     }
                 };
 

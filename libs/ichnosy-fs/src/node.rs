@@ -54,7 +54,7 @@ impl FSNode {
     }
 
     pub fn root(path: &str) -> Result<Self, Error> {
-        let root = Root::new("/Users/gevorghobosyan/ichnosy-tests")?;
+        let root = Root::new(path)?;
 
         Ok(Self::Root(root))
     }
