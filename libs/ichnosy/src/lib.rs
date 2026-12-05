@@ -1,5 +1,6 @@
 pub mod app;
 mod state;
+mod error;
 
 #[cfg(test)]
 mod tests {

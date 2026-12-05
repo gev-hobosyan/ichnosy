@@ -1,11 +1,11 @@
 use imara_diff::{Algorithm, InternedInput};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Diff {
-    changes: Vec<Difference>
+    pub changes: Vec<Difference>
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Difference {
     Add(u32, String),
     Remove(u32, String)

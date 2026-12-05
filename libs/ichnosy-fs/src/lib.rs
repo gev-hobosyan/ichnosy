@@ -1,6 +1,6 @@
 pub mod node;
 pub mod error;
-mod diff;
+pub mod diff;
 
 #[cfg(test)]
 mod tests {

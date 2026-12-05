@@ -2,7 +2,8 @@ use std::collections::HashMap;
 use std::fmt;
 use std::fmt::{Display, Formatter};
 use std::sync::{Arc, Mutex};
-use ichnosy_macfs::event::{FSEvent};
+use ichnosy_fs::diff::{Diff, Difference};
+use ichnosy_macfs::event::{FSEvent, FSEventType};
 
 #[derive(Debug)]
 pub(crate) struct State {
@@ -21,8 +22,20 @@ pub(crate) struct Metadata {
 
 #[derive(Debug)]
 pub(crate) struct Event {
+    pub(crate) additional: Option<AdditionalData>,
     pub(crate) event: FSEvent,
     pub(crate) timestamp: u32
+}
+
+#[derive(Debug, Clone)]
+pub struct AdditionalData {
+    diff: Diff
+}
+
+impl AdditionalData {
+    pub fn new(diff: Diff) -> Self {
+        Self { diff }
+    }
 }
 
 impl Display for State {
@@ -53,8 +66,17 @@ impl Metadata {
 impl Event {
     pub(crate) fn new(event: FSEvent, timestamp: u32) -> Self {
         Self {
+            additional: None,
             event,
             timestamp,
+        }
+    }
+
+    pub(crate) fn new_with_data(event: FSEvent, timestamp: u32, additional: AdditionalData) -> Self {
+        Self {
+            additional: Some(additional),
+            event,
+            timestamp
         }
     }
 }
@@ -102,7 +124,30 @@ impl Display for Event {
 
         let mut res = format!("[{}, \"{}\", \"{}\"", self.timestamp, event.event_type(), event.path());
 
-        // TODO: register file changes
+        if let FSEventType::FileEdited = self.event.event_type() {
+            let additional = self.additional.clone().unwrap();
+            let mut _res = ", [".to_string();
+
+            let changes = additional.diff.changes;
+
+            for change in changes {
+                let change = match change {
+                    Difference::Add(line, content) => {
+                        format!("\"add\", \"{}\",", content.replace('"', r#"\""#).replace('\n', r#"\n"#))
+                    }
+                    Difference::Remove(line, content) => {
+                        format!("\"remove\", \"{}\",", content.replace('"', r#"\""#))
+                    }
+                };
+
+                _res += change.as_str();
+            }
+
+            _res.pop();
+            _res += "]";
+
+            res += &_res;
+        }
 
         res += "]";
 

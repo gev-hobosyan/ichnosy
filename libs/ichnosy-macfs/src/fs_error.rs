@@ -1,4 +1,6 @@
 use std::fmt::{Display, Formatter};
+use std::io;
+use std::io::Error;
 
 #[derive(Debug)]
 pub enum FSError {
@@ -8,7 +10,9 @@ pub enum FSError {
     ChannelDisconnected,
     AdditionalActionsRequired,
     UnrecognisedEvent,
-    Stopped
+    Stopped,
+    UnexpectedError,
+    IoError(io::ErrorKind)
 }
 
 impl Display for FSError {
@@ -22,5 +26,11 @@ impl Display for FSError {
         }
 
         Ok(())
+    }
+}
+
+impl From<io::Error> for FSError {
+    fn from(value: Error) -> Self {
+        Self::IoError(value.kind())
     }
 }

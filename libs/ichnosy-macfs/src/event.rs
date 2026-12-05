@@ -39,7 +39,7 @@ impl FSEvent {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum FSEventType {
     FileCreated,
     FileEdited,

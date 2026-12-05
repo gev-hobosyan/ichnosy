@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 crossterm = "0.29.0"
 ichnosy-macfs = { path = "../ichnosy-macfs" }
+ichnosy-fs = {path = "../ichnosy-fs"}

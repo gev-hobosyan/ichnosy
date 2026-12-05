@@ -192,6 +192,14 @@ impl FSNode {
 
         Ok(())
     }
+
+    pub fn update(root: &mut FSNode, path: &str) -> Result<(), Error> {
+        let file = Self::find_mut(root, path)?;
+
+        *file = Self::file(path)?;
+
+        Ok(())
+    }
 }
 
 fn scan_dir(path: PathBuf) -> Result<HashMap<String, FSNode>, Error> {
