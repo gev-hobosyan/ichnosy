@@ -3,6 +3,7 @@ use std::fmt;
 use std::fmt::{Display, Formatter};
 use std::sync::{Arc, Mutex};
 use ichnosy_fs::diff::{Diff, Difference};
+use ichnosy_fs::node::FSNode;
 use ichnosy_macfs::event::{FSEvent, FSEventType};
 
 #[derive(Debug)]
@@ -82,9 +83,10 @@ impl Event {
 }
 
 impl State {
-    pub(crate) fn new() -> Self {
+    pub(crate) fn new(root: &FSNode) -> Self {
+        let files = root.into();
         let metadata = Metadata::new("beta-0.1".to_string(), "Test".to_string(),
-                                     "ichnosy-test/beta-0.1".to_string(), 0, HashMap::new());
+                                     "ichnosy-test/beta-0.1".to_string(), 0, files);
 
         Self {
             metadata,
@@ -113,7 +115,7 @@ impl Display for Metadata {
 
         files_str.push('}');
 
-        writeln!(f, "{{\"v\":\"{}\",\"title\":\"{}\",\"tool\":\"{}\",\"duration\":{},\"files\":{}}}",
+        write!(f, "{{\"v\":\"{}\",\"title\":\"{}\",\"tool\":\"{}\",\"duration\":{},\"files\":{}}}\r\n",
                  self.version, self.title, self.tool, duration, files_str)
     }
 }
@@ -136,7 +138,7 @@ impl Display for Event {
                         format!("\"add\", {line}, \"{}\",", content.replace('"', r#"\""#).replace('\n', r#"\n"#))
                     }
                     Difference::Remove(line, content) => {
-                        format!("\"remove\", {line}, \"{}\",", content.replace('"', r#"\""#))
+                        format!("\"remove\", {line}, \"{}\",", content.replace('"', r#"\""#).replace('\n', r#"\n"#))
                     }
                 };
 
@@ -151,6 +153,6 @@ impl Display for Event {
 
         res += "]";
 
-        write!(f, "{res}\n")
+        write!(f, "{res}\r\n")
     }
 }

@@ -26,7 +26,7 @@ impl Ichnosy {
 
         let root = FSNode::root(&paths_to_watch[0])?;
         let watcher = unsafe { FSESystem::new(paths_to_watch, rx) }?;
-        let state = State::new();
+        let state = State::new(&root);
         let recording_start = Instant::now() + Duration::from_secs(1);
 
         Ok(Self {
@@ -75,13 +75,11 @@ impl Ichnosy {
         Ok(())
     }
 
-    pub fn compile(&mut self) -> Result<(), FSError> {
+    pub fn compile(&mut self){
         self.output = self.state.to_string();
-
-        Ok(())
     }
 
-    pub fn output(&self) -> Result<String, FSError> {
-        Ok(self.output.clone())
+    pub fn output(&self) -> String {
+        self.output.clone()
     }
 }

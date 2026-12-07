@@ -13,6 +13,7 @@ pub enum Error {
 }
 
 impl Display for Error {
+    #[allow(unused)]
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         todo!()
     }

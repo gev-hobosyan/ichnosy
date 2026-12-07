@@ -16,9 +16,8 @@ pub enum FSError {
 }
 
 impl Display for FSError {
+    #[allow(unused)]
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let mut msg = String::new();
-
         match self {
             FSError::NoSuchDirectory => {}
             FSError::DirsRequired => {}

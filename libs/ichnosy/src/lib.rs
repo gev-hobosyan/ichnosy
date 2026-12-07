@@ -1,6 +1,6 @@
 pub mod app;
 mod state;
-mod error;
+pub mod error;
 
 #[cfg(test)]
 mod tests {
@@ -46,9 +46,9 @@ mod tests {
 
         stdout().flush().unwrap();
 
-        app.compile().unwrap();
+        app.compile();
 
-        println!("{}", app.output().unwrap());
+        println!("{}", app.output());
     }
 
     //#[test]
@@ -59,8 +59,8 @@ mod tests {
             ("test2.json".to_string(), "fn hello2() {}".to_string()),
         ]));
 
-        let state = State::new();
+        // let state = State::new();
 
-        println!("{}", state);
+        // println!("{}", state);
     }
 }

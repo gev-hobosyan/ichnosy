@@ -5,7 +5,7 @@ pub mod diff;
 #[cfg(test)]
 mod tests {
     use crate::diff::Diff;
-    use crate::node::{FSNode};
+    use crate::node::{get_files, FSNode};
 
     #[test]
     fn test_node() {
@@ -28,5 +28,12 @@ mod tests {
         let diff = Diff::scan(before, after);
 
         println!("{:?}", diff);
+    }
+    
+    #[test]
+    fn test_get_files() {
+        let root = FSNode::root("/Users/gevorghobosyan/ichnosy-tests").unwrap();
+        
+        println!("{:?}", get_files("/Users/gevorghobosyan/ichnosy-tests".to_string(), &root));
     }
 }

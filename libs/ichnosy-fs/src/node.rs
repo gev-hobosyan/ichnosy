@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use crate::error::Error;
 
 #[derive(Debug, Clone)]
+#[allow(unused)]
 pub struct Root {
     name: String,
     path: String,
@@ -12,8 +13,16 @@ pub struct Root {
 
 impl Root {
     pub fn new(path: &str) -> Result<Self, Error> {
+        if path.len() == 0 {
+            return Err(Error::NoSuchDirectory)
+        }
+
         let _path = PathBuf::from(path);
-        let path = path.to_string();
+        let mut path = path.to_string();
+        if path.ends_with("/") {
+            path.pop();
+        }
+
         let sliced: Vec<&str> = path.split("/").collect();
 
         if !_path.is_dir() {
@@ -227,4 +236,38 @@ fn scan_dir(path: PathBuf) -> Result<HashMap<String, FSNode>, Error> {
     }
 
     Ok(children)
+}
+
+impl Into<HashMap<String, String>> for &FSNode {
+    fn into(self) -> HashMap<String, String> {
+        match self {
+            FSNode::Root(root) => {
+                get_files(root.path.clone(), self)
+            }
+            _ => HashMap::new()
+        }
+    }
+}
+
+pub(crate) fn get_files(path: String, node: &FSNode) -> HashMap<String, String> {
+    let mut files = HashMap::new();
+
+    match node {
+        FSNode::Root(root) => {
+            for (filename, node) in &root.children {
+                files.extend(get_files(path.clone() + "/" + filename.as_str(), node));
+            }
+        }
+        FSNode::Dir(children) => {
+            for (filename, node) in children {
+                files.extend(get_files(path.clone() + "/" + filename.as_str(), node));
+            }
+        }
+
+        FSNode::File(contents) => {
+            files.insert(path, contents.clone());
+        }
+    }
+
+    files
 }

@@ -4,13 +4,11 @@ pub mod fs_error;
 pub mod fs_state;
 pub mod event;
 
-use crate::fs_error::FSError;
-use crate::fse_system::FSESystem;
-
 #[cfg(test)]
 mod tests {
     use std::sync::mpsc;
-    use super::*;
+    use crate::fs_error::FSError;
+    use crate::fse_system::FSESystem;
 
     #[test]
     fn test_objc2() {
