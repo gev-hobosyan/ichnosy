@@ -19,12 +19,12 @@ pub struct Ichnosy {
 }
 
 impl Ichnosy {
-    pub fn new(paths_to_watch: Vec<String>, rx: Receiver<bool>) -> Result<Self, IchnosyError> {
+    pub fn new(paths_to_watch: Vec<String>, rx: Receiver<bool>, ignore_list: Vec<String>) -> Result<Self, IchnosyError> {
         if paths_to_watch.len() != 1 {
             return Err(IchnosyError::from(FSError::ErrorWhileParsingPaths));
         }
 
-        let root = FSNode::root(&paths_to_watch[0])?;
+        let root = FSNode::root(&paths_to_watch[0], ignore_list)?;
         let watcher = unsafe { FSESystem::new(paths_to_watch, rx) }?;
         let state = State::new(&root);
         let recording_start = Instant::now() + Duration::from_secs(1);
@@ -49,7 +49,7 @@ impl Ichnosy {
                 if let Ok(mut events) = events_handle.lock() {
                     if event.event_type() == &FSEventType::FileEdited {
                         let Ok(FSNode::File(file)) = root.find(event.path()) else {
-                            return Err(FSError::UnexpectedError)
+                            return Ok(())
                         };
                         let new_content = fs::read_to_string(event.path())?;
                         let additional = AdditionalData::new(Diff::scan(file, &new_content));

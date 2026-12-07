@@ -22,7 +22,7 @@ mod tests {
 
         let mut app = Ichnosy::new(vec![
             "/Users/gevorghobosyan/ichnosy-tests".to_string()
-        ], rx).unwrap();
+        ], rx, vec![]).unwrap();
 
         thread::spawn(move || {
             loop {

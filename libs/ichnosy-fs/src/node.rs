@@ -6,13 +6,14 @@ use crate::error::Error;
 #[derive(Debug, Clone)]
 #[allow(unused)]
 pub struct Root {
+    ignore_list: Vec<String>,
     name: String,
     path: String,
     pub children: HashMap<String, FSNode>
 }
 
 impl Root {
-    pub fn new(path: &str) -> Result<Self, Error> {
+    pub fn new(path: &str, ignore_list: Vec<String>) -> Result<Self, Error> {
         if path.len() == 0 {
             return Err(Error::NoSuchDirectory)
         }
@@ -30,9 +31,10 @@ impl Root {
         }
 
         let name = sliced.last().unwrap().to_string();
-        let children = scan_dir(_path)?;
+        let children = scan_dir(_path, &ignore_list)?;
 
         Ok(Self {
+            ignore_list,
             name,
             path,
             children
@@ -54,16 +56,16 @@ impl FSNode {
         Ok(Self::File(contents))
     }
 
-    pub fn dir(path: &str) -> Result<Self, Error> {
+    pub fn dir(path: &str, ignore_list: &[String]) -> Result<Self, Error> {
         let dir = PathBuf::from(path);
 
-        let children = scan_dir(dir)?;
+        let children = scan_dir(dir, ignore_list)?;
 
         Ok(Self::Dir(children))
     }
 
-    pub fn root(path: &str) -> Result<Self, Error> {
-        let root = Root::new(path)?;
+    pub fn root(path: &str, ignore_list: Vec<String>) -> Result<Self, Error> {
+        let root = Root::new(path, ignore_list)?;
 
         Ok(Self::Root(root))
     }
@@ -192,10 +194,10 @@ impl FSNode {
                 return Err(Error::DirectoryRequired)
             }
             FSNode::Root(root) => {
-                root.children.insert(split.last().unwrap().to_string(), Self::dir(path)?);
+                root.children.insert(split.last().unwrap().to_string(), Self::dir(path, &vec![])?);
             }
             FSNode::Dir(children) => {
-                children.insert(split.last().unwrap().to_string(), Self::dir(path)?);
+                children.insert(split.last().unwrap().to_string(), Self::dir(path, &vec![])?);
             }
         }
 
@@ -211,7 +213,7 @@ impl FSNode {
     }
 }
 
-fn scan_dir(path: PathBuf) -> Result<HashMap<String, FSNode>, Error> {
+fn scan_dir(path: PathBuf, ignore_list: &[String]) -> Result<HashMap<String, FSNode>, Error> {
     if !path.is_dir() {
         return Err(Error::DirectoryRequired);
     }
@@ -228,8 +230,12 @@ fn scan_dir(path: PathBuf) -> Result<HashMap<String, FSNode>, Error> {
             return Err(Error::UnexpectedError)
         };
 
+        if ignore_list.contains(&path_str.to_string()) || ignore_list.contains(&name.to_string_lossy().to_string()) {
+            continue;
+        }
+
         children.insert(name.to_string_lossy().to_string(), if _path.is_dir() {
-            FSNode::dir(path_str)?
+            FSNode::dir(path_str, ignore_list)?
         } else {
             FSNode::file(path_str)?
         });

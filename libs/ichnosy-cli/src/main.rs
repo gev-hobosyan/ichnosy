@@ -1,6 +1,7 @@
 use std::io::{stdout, Write};
 use std::sync::mpsc;
 use std::{fs, thread};
+use std::path::PathBuf;
 use clap::Parser;
 use crossterm::event;
 use crossterm::event::{KeyCode, KeyEventKind, KeyModifiers};
@@ -21,11 +22,18 @@ fn main() {
 
     match cli.command {
         Some(Commands::Record { path }) => {
+            let path_buf = PathBuf::from(&path);
+            if !path_buf.is_dir() {
+                return;
+            }
+
+            let ignore_list = check_ignore_list(path_buf);
+
             let (tx, rx) = mpsc::channel();
 
             let mut app = Ichnosy::new(vec![
                 path.clone()
-            ], rx).unwrap();
+            ], rx, ignore_list).unwrap();
 
             thread::spawn(move || {
                 loop {
@@ -67,4 +75,22 @@ fn main() {
 
     disable_raw_mode().unwrap();
     stdout().flush().unwrap();
+}
+
+fn check_ignore_list(path: PathBuf) -> Vec<String> {
+    for entry in path.read_dir().unwrap() {
+        let entry = entry.unwrap();
+        if entry.file_name() == ".ichn-ignore" {
+            let contents = fs::read_to_string(entry.path()).unwrap();
+            let ignore_list: Vec<String> = contents.split("\n")
+                .filter(|line| !line.is_empty())
+                .map(|line| {
+                    line.to_string()
+                }).collect();
+
+            return ignore_list;
+        }
+    }
+
+    vec![]
 }

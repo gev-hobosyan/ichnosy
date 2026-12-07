@@ -88,19 +88,21 @@ impl TryFrom<Vec<FSEventFlag>> for FSEventType {
         let mut res = 0x00u8;
         
         let Some(item_type) = value.get(0) else {
+            print!("{:?}", value.get(0));
             return Err(FSError::UnrecognisedEvent)
         };
         
         let Some(action) = value.get(1) else {
+            print!("{:?}", value.get(1));
             return Err(FSError::UnrecognisedEvent)
         };
-        
+
         res = res | match item_type {
             ItemIsFile => 0x10,
             ItemIsDir => 0x20,
             _ => 0x30
         };
-        
+
         res = res | match action {
             ItemCreated => {
                 if value.contains(&ItemRenamed) || value.contains(&ItemRemoved) {
@@ -113,6 +115,7 @@ impl TryFrom<Vec<FSEventFlag>> for FSEventType {
             ItemCloned => 0x03,
             ItemRemoved => 0x04,
             ItemRenamed => 0x05,
+            InodeMetaMod => 0x02,
             _ => 0x00
         };
 
