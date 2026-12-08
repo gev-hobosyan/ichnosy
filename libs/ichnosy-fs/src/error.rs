@@ -10,6 +10,7 @@ pub enum Error {
     NotFound,
     IOError(io::ErrorKind),
     UnexpectedError,
+    InvalidPath
 }
 
 impl Display for Error {

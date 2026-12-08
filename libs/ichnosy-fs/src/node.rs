@@ -30,7 +30,7 @@ impl Root {
             return Err(Error::DirectoryRequired)
         }
 
-        let name = sliced.last().unwrap().to_string();
+        let name = sliced[sliced.len() - 1].to_string();
         let children = scan_dir(_path, &ignore_list)?;
 
         Ok(Self {
@@ -52,6 +52,7 @@ pub enum FSNode {
 impl FSNode {
      pub fn file(path: &str) -> Result<Self, Error> {
         let contents = fs::read_to_string(path)?;
+        let contents = contents.replace('\n', r#"\n"#);
 
         Ok(Self::File(contents))
     }
@@ -71,13 +72,11 @@ impl FSNode {
     }
 
     pub fn find(&self, path: &str) -> Result<&Self, Error> {
-        let Self::Root(root) = &self else {
+        let Self::Root(_) = &self else {
             return Err(Error::RootRequired);
         };
 
-        let _path = path.replace(&root.path, "");
-
-        let sliced: Vec<&str> = _path.split("/").collect();
+        let sliced: Vec<&str> = path.split("/").collect();
         let mut current_index = 0;
         let mut current_node = self;
 
@@ -92,14 +91,14 @@ impl FSNode {
             match current_node {
                 FSNode::Root(root) => {
                     let Some(node) = root.children.get(entry) else {
-                        return Err(Error::NotFound)
+                        return Err(Error::NoSuchDirectory)
                     };
 
                     current_node = node;
                 }
                 FSNode::Dir(entries) => {
                     let Some(node) = entries.get(entry) else {
-                        return Err(Error::NotFound)
+                        return Err(Error::NoSuchDirectory)
                     };
 
                     current_node = node;
@@ -120,13 +119,11 @@ impl FSNode {
     }
 
     pub fn find_mut(&mut self, path: &str) -> Result<&mut Self, Error> {
-        let Self::Root(root) = &self else {
+        let Self::Root(_) = &self else {
             return Err(Error::RootRequired);
         };
 
-        let _path = path.replace(&root.path, "");
-
-        let sliced: Vec<&str> = _path.split("/").collect();
+        let sliced: Vec<&str> = path.split("/").collect();
         let mut current_index = 0;
         let mut current_node = self;
 
@@ -141,14 +138,14 @@ impl FSNode {
             match current_node {
                 FSNode::Root(root) => {
                     let Some(node) = root.children.get_mut(entry) else {
-                        return Err(Error::NotFound)
+                        return Err(Error::NoSuchDirectory)
                     };
 
                     current_node = node;
                 }
                 FSNode::Dir(entries) => {
                     let Some(node) = entries.get_mut(entry) else {
-                        return Err(Error::NotFound)
+                        return Err(Error::NoSuchDirectory)
                     };
 
                     current_node = node;
@@ -163,41 +160,47 @@ impl FSNode {
     }
 
     pub fn add_file(&mut self, path: &str) -> Result<(), Error> {
-        let split: Vec<&str> = path.split("/").collect();
-        let folder_path = Vec::from(&split[0..split.len() - 2]);
+        if path == "" {
+            return Err(Error::InvalidPath);
+        }
 
-        let folder = self.find_mut(&*String::from_iter(folder_path))?;
+        let (folder_path, file_name) = split_path(path);
+
+        let folder = self.find_mut(&folder_path)?;
 
         match folder {
             FSNode::File(_) => {
                 return Err(Error::DirectoryRequired)
             }
             FSNode::Root(root) => {
-                root.children.insert(split.last().unwrap().to_string(), Self::file(path)?);
+                root.children.insert(file_name, Self::file(path)?);
             }
             FSNode::Dir(children) => {
-                children.insert(split.last().unwrap().to_string(), Self::file(path)?);
+                children.insert(file_name, Self::file(path)?);
             }
         }
 
         Ok(())
     }
 
-    pub fn add_dir(&mut self, path: &str) -> Result<(), Error> {
-        let split: Vec<&str> = path.split("/").collect();
-        let folder_path = Vec::from(&split[0..split.len() - 2]);
+    pub fn add_dir(&mut self, path: &str, ignore_list: &[String]) -> Result<(), Error> {
+        if path == "" {
+            return Err(Error::InvalidPath);
+        }
 
-        let folder = self.find_mut(&*String::from_iter(folder_path))?;
+        let (folder_path, dir_name) = split_path(path);
+
+        let folder = self.find_mut(&folder_path)?;
 
         match folder {
             FSNode::File(_) => {
                 return Err(Error::DirectoryRequired)
             }
             FSNode::Root(root) => {
-                root.children.insert(split.last().unwrap().to_string(), Self::dir(path, &vec![])?);
+                root.children.insert(dir_name, Self::dir(path, ignore_list)?);
             }
             FSNode::Dir(children) => {
-                children.insert(split.last().unwrap().to_string(), Self::dir(path, &vec![])?);
+                children.insert(dir_name, Self::dir(path, ignore_list)?);
             }
         }
 
@@ -220,8 +223,8 @@ fn scan_dir(path: PathBuf, ignore_list: &[String]) -> Result<HashMap<String, FSN
 
     let mut children: HashMap<String, FSNode> = HashMap::new();
 
-    for entry in fs::read_dir(path).unwrap() {
-        let entry = entry.unwrap();
+    for entry in fs::read_dir(path)? {
+        let entry = entry?;
         let _path = entry.path();
         let Some(path_str) = _path.to_str() else {
             return Err(Error::UnexpectedError);
@@ -247,8 +250,8 @@ fn scan_dir(path: PathBuf, ignore_list: &[String]) -> Result<HashMap<String, FSN
 impl Into<HashMap<String, String>> for &FSNode {
     fn into(self) -> HashMap<String, String> {
         match self {
-            FSNode::Root(root) => {
-                get_files(root.path.clone(), self)
+            FSNode::Root(_) => {
+                get_files("".to_string(), self)
             }
             _ => HashMap::new()
         }
@@ -276,4 +279,18 @@ pub(crate) fn get_files(path: String, node: &FSNode) -> HashMap<String, String> 
     }
 
     files
+}
+
+fn split_path(path: &str) -> (String, String) {
+    let mut path = path.to_string();
+
+    if path.starts_with("/") {
+        path = path[1..path.len() - 1].to_string();
+    }
+
+    let sliced: Vec<&str> = path.split("/").collect();
+    let folder_path = sliced[0..sliced.len() - 2].join("/");
+    let file_name = sliced[sliced.len() - 1];
+
+    (folder_path.trim().to_string(), file_name.trim().to_string())
 }

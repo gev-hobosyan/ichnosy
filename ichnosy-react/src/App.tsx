@@ -9,7 +9,8 @@ function App() {
       const getData = async () => {
           const file = await getRecFile()
           const lines = file.split("\n");
-          const metadata = JSON.parse(lines[0]);
+          const metadata = JSON.parse(lines[0].replace("\n", "\\n")
+              .replace("\t", "\\t"));
 
           const root = reconstruct(metadata.files)
           setRoot(root)
