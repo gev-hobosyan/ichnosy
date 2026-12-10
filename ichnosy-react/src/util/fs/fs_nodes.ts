@@ -1,3 +1,5 @@
+import type {Edit} from "../../types.ts";
+
 export type FSNode = Root | Dir | File
 
 export class Root {
@@ -81,6 +83,30 @@ export function add_file(node: FSNode, path: string, contents: string) {
 
         add_dir(node, folder_path, children)
     }
+}
+
+export function update(root: Root, path: string, changes: Edit[]) {
+    let file = find(root, path);
+
+    if (file) {
+        file = file as File
+    } else {
+        return;
+    }
+
+    const lines = file.contents.split("\n")
+
+    for (const change of changes) {
+        if (change.type == "add") {
+            lines.splice(change.lineNumber - 1, 0, change.line.replace("\n", ""))
+        } else {
+            lines.splice(change.lineNumber - 1, 1)
+        }
+    }
+
+    file.contents = lines.join("\n")
+
+    return root;
 }
 
 export function find(node: FSNode, path: string) {

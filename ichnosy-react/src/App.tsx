@@ -1,36 +1,25 @@
-import {useEffect, useState} from "react";
-import getRecFile from "./util/getRecFile.ts";
-import {reconstruct, Root} from "./util/fs/fs_nodes.ts";
+import Editor from "./components/Editor.tsx";
+import {useIchn} from "./store.ts";
+import {useEffect} from "react";
 
 function App() {
-  const [root, setRoot] = useState<Root>()
+    const events = useIchn(state => state.events);
+    const updateFile = useIchn(state => state.updateFile)
 
-  useEffect(() => {
-      const getData = async () => {
-          const file = await getRecFile()
-          const lines = file.split("\n");
-          const metadata = JSON.parse(lines[0].replace("\n", "\\n")
-              .replace("\t", "\\t"));
+    useEffect(() => {
+        events.forEach(event => {
+            setTimeout(() => {
+                updateFile(event.path, event.edits)
+            }, event.timestamp)
+        })
 
-          const root = reconstruct(metadata.files)
-          setRoot(root)
-      }
+    }, []);
 
-      getData()
-  }, [])
-
-  return (
-    <>
-      {
-          root && (
-              <>
-                  <p>{root.name}</p>
-                  <p>{root.path}</p>
-              </>
-          )
-      }
-    </>
-  )
+    return (
+        <>
+          <Editor />
+        </>
+    )
 }
 
 export default App

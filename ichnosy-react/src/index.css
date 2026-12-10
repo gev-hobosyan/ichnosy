@@ -4,6 +4,8 @@ html, body {
     background-color: #01070e;
 }
 
-* {
-    color: white;
+@layer base {
+    * {
+        color: white;
+    }
 }

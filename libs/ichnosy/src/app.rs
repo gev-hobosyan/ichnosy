@@ -3,7 +3,8 @@ use std::sync::mpsc::Receiver;
 use std::sync::{Arc};
 use std::time::{Duration, Instant};
 use ichnosy_fs::diff::Diff;
-use ichnosy_fs::node::FSNode;
+use ichnosy_fs::error::Error;
+use ichnosy_fs::node::{FSNode, Root};
 use ichnosy_macfs::event::FSEventType;
 use ichnosy_macfs::fs_error::FSError;
 use ichnosy_macfs::fse_system::FSESystem;
@@ -53,9 +54,17 @@ impl Ichnosy {
                         };
                         let new_content = fs::read_to_string(event.path())?;
                         let additional = AdditionalData::new(Diff::scan(file, &new_content));
-                        let Ok(_) = FSNode::update(root, event.path()) else {
+                        let Ok(_) = root.update(event.path()) else {
                             return Err(FSError::UnexpectedError)
                         };
+                        let Ok(path) = root.root_path() else {
+                            return Err(FSError::UnexpectedError)
+                        };
+
+                        let mut event = event;
+                        let path = event.path().replace(&path, "");
+                        event.change_path(path);
+
                         events.push(Event::new_with_data(event, start.elapsed().as_millis() as u32, additional));
                     }
                     else {

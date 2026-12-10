@@ -106,7 +106,7 @@ impl Display for Metadata {
         let mut files_str = "{".to_string();
 
         for (filename, contents) in files.iter() {
-            files_str.push_str(&format!("\"{}\":\"{}\",", filename, contents.replace('"', r#"\""#)));
+            files_str.push_str(&format!("\"{}\":\"{}\",", filename, contents.replace('"', r#"\""#).replace('\n', r#"\n"#)));
         }
 
         if files.len() != 0 {

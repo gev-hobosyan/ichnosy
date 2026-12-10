@@ -50,9 +50,16 @@ pub enum FSNode {
 }
 
 impl FSNode {
+    pub fn root_path(&self) -> Result<String, Error> {
+        let FSNode::Root(root) = self else {
+            return Err(Error::RootRequired)
+        };
+
+        Ok(root.path.clone())
+    }
+
      pub fn file(path: &str) -> Result<Self, Error> {
         let contents = fs::read_to_string(path)?;
-        let contents = contents.replace('\n', r#"\n"#);
 
         Ok(Self::File(contents))
     }
@@ -72,9 +79,11 @@ impl FSNode {
     }
 
     pub fn find(&self, path: &str) -> Result<&Self, Error> {
-        let Self::Root(_) = &self else {
+        let Self::Root(root) = &self else {
             return Err(Error::RootRequired);
         };
+
+        let path = path.replace(&root.path, "");
 
         let sliced: Vec<&str> = path.split("/").collect();
         let mut current_index = 0;
@@ -207,8 +216,14 @@ impl FSNode {
         Ok(())
     }
 
-    pub fn update(root: &mut FSNode, path: &str) -> Result<(), Error> {
-        let file = Self::find_mut(root, path)?;
+    pub fn update(&mut self, path: &str) -> Result<(), Error> {
+        let FSNode::Root(root) = self else {
+            return Err(Error::RootRequired);
+        };
+
+        let _path = path.replace(&root.path, "");
+
+        let file = self.find_mut(&_path)?;
 
         *file = Self::file(path)?;
 

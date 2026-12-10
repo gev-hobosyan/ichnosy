@@ -1,1 +1,13 @@
-{"v":"beta-0.1","title":"Test","tool":"ichnosy-test/beta-0.1","duration":0,"files":{"/hello/hello.txt":"Hello there","/test/test1/test.json":"{\n	\"msg\": \"Test message\"\n}"}}
+{"v":"beta-0.1","title":"Test","tool":"ichnosy-test/beta-0.1","duration":33970,"files":{"/hello/hello.txt":"Hello there (1)","/test/test1/test.json":"{\n	\"msg\": \"Test message\",\n	\"iteration\": 1\n}","/hello1/hello1.json":"{\"msg\":\"he[nsf]jjjnnjnjnkljbnlkjn; l;k nx\",\"iteration\":1}"}}
+[4223, "file_edited", "/test/test1/test.json", ["remove", 3, "	\"iteration\": 1\n","add", 3, "	\"iteration\": 2\n"]]
+[4223, "file_edited", "/hello/hello.txt", ["remove", 1, "Hello there (1)","add", 1, "Hello there (2)"]]
+[4223, "file_edited", "/hello1/hello1.json", ["remove", 1, "{\"msg\":\"he[nsf]jjjnnjnjnkljbnlkjn; l;k nx\",\"iteration\":1}","add", 1, "{\"msg\":\"he[nsf]jjjnnjnjnkljbnlkjn; l;k nx\",\"iteration\":2}"]]
+[15416, "file_edited", "/test/test1/test.json", ["remove", 3, "	\"iteration\": 2\n","add", 3, "	\"iteration\": 3\n"]]
+[15416, "file_edited", "/hello/hello.txt", ["remove", 1, "Hello there (2)","add", 1, "Hello there (3)"]]
+[15416, "file_edited", "/hello1/hello1.json", ["remove", 1, "{\"msg\":\"he[nsf]jjjnnjnjnkljbnlkjn; l;k nx\",\"iteration\":2}","add", 1, "{\"msg\":\"he[nsf]jjjnnjnjnkljbnlkjn; l;k nx\",\"iteration\":3}"]]
+[23604, "file_edited", "/test/test1/test.json", ["remove", 3, "	\"iteration\": 3\n","add", 3, "	\"iteration\": 4\n"]]
+[23604, "file_edited", "/hello/hello.txt", ["remove", 1, "Hello there (3)","add", 1, "Hello there (4)"]]
+[23604, "file_edited", "/hello1/hello1.json", ["remove", 1, "{\"msg\":\"he[nsf]jjjnnjnjnkljbnlkjn; l;k nx\",\"iteration\":3}","add", 1, "{\"msg\":\"he[nsf]jjjnnjnjnkljbnlkjn; l;k nx\",\"iteration\":4}"]]
+[33770, "file_edited", "/test/test1/test.json", ["remove", 3, "	\"iteration\": 4\n","add", 3, "	\"iteration\": 5\n"]]
+[33770, "file_edited", "/hello/hello.txt", ["remove", 1, "Hello there (4)","add", 1, "Hello there (5)"]]
+[33770, "file_edited", "/hello1/hello1.json", ["remove", 1, "{\"msg\":\"he[nsf]jjjnnjnjnkljbnlkjn; l;k nx\",\"iteration\":4}","add", 1, "{\"msg\":\"he[nsf]jjjnnjnjnkljbnlkjn; l;k nx\",\"iteration\":5}"]]

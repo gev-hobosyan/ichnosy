@@ -34,6 +34,10 @@ impl FSEvent {
         &self.flags
     }
 
+    pub fn change_path(&mut self, path: String) {
+        self.path = path;
+    }
+    
     pub fn id(&self) -> FSEventStreamEventId {
         self.id
     }
@@ -115,7 +119,6 @@ impl TryFrom<Vec<FSEventFlag>> for FSEventType {
             ItemCloned => 0x03,
             ItemRemoved => 0x04,
             ItemRenamed => 0x05,
-            InodeMetaMod => 0x02,
             _ => 0x00
         };
 
