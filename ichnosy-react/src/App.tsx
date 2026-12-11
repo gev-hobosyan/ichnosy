@@ -7,11 +7,12 @@ function App() {
     const updateFile = useIchn(state => state.updateFile)
 
     useEffect(() => {
-        events.forEach(event => {
-            setTimeout(() => {
-                updateFile(event.path, event.edits)
-            }, event.timestamp)
-        })
+        // TODO: enable back
+        // events.forEach(event => {
+        //     setTimeout(() => {
+        //         updateFile(event.path, event.edits)
+        //     }, event.timestamp)
+        // })
 
     }, []);
 

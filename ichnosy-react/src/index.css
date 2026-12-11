@@ -1,11 +1,122 @@
 @import "tailwindcss";
 
 html, body {
-    background-color: #01070e;
+    background-color: #0e2927;
 }
 
 @layer base {
     * {
         color: white;
+        -webkit-user-select: none;
+        user-select: none;
     }
+
+    ul {
+        padding: revert;
+        padding-inline-start: 1rem;
+        list-style: none;
+    }
+}
+
+@theme {
+    --color-back-layer: rgba(22, 28, 30, 78%);
+    --color-white-transparent: rgba(255, 255, 255, 10%);
+    --color-dark: #0c1012;
+    --color-gray: #6b777d;
+    --color-mint-transparent: #3ee6c1 12%;
+    --color-mint: #3ee6c1;
+
+    --radius-main: 18px;
+    --radius-secondary: 14px;
+
+    --shadow-layer: -3px 0 10px 0 rgba(0, 0, 0, 45%);
+}
+
+.glass {
+    background: rgba(255, 255, 255, 6%);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(2.6px);
+    -webkit-backdrop-filter: blur(2.6px);
+    border: 1px solid rgba(255, 255, 255, 8%);
+}
+
+.file-tree {
+    interpolate-size: allow-keywords;
+}
+
+.file-tree details::details-content {
+    height: 0;
+    opacity: 0;
+    overflow: clip;
+    transition: height 0.3s ease, opacity 0.3s ease, content-visibility 0.3s allow-discrete;
+}
+
+.file-tree details[open]::details-content {
+    height: auto;
+    opacity: 1;
+}
+
+/*
+    A fallback for webkit
+*/
+.file-tree details[open] > ul {
+    animation: open-tree 0.3s ease;
+}
+
+@keyframes open-tree {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+.file-tree ul {
+    line-height: 1.4em;
+    display: flow-root;
+}
+
+.file-tree li {
+    position: relative;
+}
+
+.file-tree > details {
+    margin-left: 10px;
+}
+
+.file-tree li::before {
+    position: absolute;
+    left: -9px;
+    top: -8px;
+    border-left: 1px solid rgba(53, 62, 62, 80%);
+    border-bottom: 1px solid rgba(53, 62, 62, 80%);
+    content: "";
+    width: 6px;
+    height: calc(0.76em + 8px);
+}
+
+.file-tree li::after {
+    position: absolute;
+    left: -9px;
+    bottom: 0;
+    border-left: 1px solid rgba(53, 62, 62, 80%);
+    content: "";
+    width: 6px;
+    height: 100%;
+}
+
+.file-tree summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+.file-tree summary::-webkit-details-marker {
+    list-style: none;
+}
+
+.file-tree ul li:last-child::after {
+    display: none;
+}
+
+ul.file-tree > li::after, ul.file-tree > li::before {
+    display: none;
 }
