@@ -133,15 +133,15 @@ impl TryFrom<Vec<FSEventFlag>> for FSEventType {
 impl Display for FSEventType {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let event_type = match self {
-            FileCreated => "file_created",
-            FileEdited => "file_edited",
-            FileCloned => "file_cloned",
-            FileRemoved => "file_removed",
-            FileRenamed => "file_renamed",
-            DirCreated => "dir_created",
-            DirCloned => "dir_cloned",
-            DirRemoved => "dir_removed",
-            DirRenamed => "dir_renamed",
+            FileCreated => 10, // "file_created"
+            FileEdited => 11, // "file_edited"
+            FileCloned => 12, // "file_cloned"
+            FileRemoved => 13, // "file_removed"
+            FileRenamed => 14, // "file_renamed"
+            DirCreated => 20, // "dir_created"
+            DirCloned => 22, // "dir_cloned"
+            DirRemoved => 23, // "dir_removed"
+            DirRenamed => 24 // "dir_renamed"
         };
 
         write!(f, "{event_type}")

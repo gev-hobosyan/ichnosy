@@ -85,8 +85,8 @@ impl Event {
 impl State {
     pub(crate) fn new(root: &FSNode) -> Self {
         let files = root.into();
-        let metadata = Metadata::new("beta-0.1".to_string(), "Test".to_string(),
-                                     "ichnosy-test/beta-0.1".to_string(), 0, files);
+        let metadata = Metadata::new("dev-0.1".to_string(), "Test".to_string(),
+                                     "ichnosy-cli/dev-0.1".to_string(), 0, files);
 
         Self {
             metadata,
@@ -115,8 +115,8 @@ impl Display for Metadata {
 
         files_str.push('}');
 
-        write!(f, "{{\"v\":\"{}\",\"title\":\"{}\",\"tool\":\"{}\",\"duration\":{},\"files\":{}}}\r\n",
-                 self.version, self.title, self.tool, duration, files_str)
+        write!(f, "[\"{}\",\"{}\",\"{}\",{},\"files\":{}]\r\n",
+            self.version, self.title, self.tool, duration, files_str)
     }
 }
 
@@ -124,7 +124,7 @@ impl Display for Event {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         let event = &self.event;
 
-        let mut res = format!("[{}, \"{}\", \"{}\"", self.timestamp, event.event_type(), event.path());
+        let mut res = format!("[{},{},\"{}\"", self.timestamp, event.event_type(), event.path());
 
         if let FSEventType::FileEdited = self.event.event_type() {
             let additional = self.additional.clone().unwrap();
@@ -135,10 +135,10 @@ impl Display for Event {
             for change in changes {
                 let change = match change {
                     Difference::Add(line, content) => {
-                        format!("\"add\", {line}, \"{}\",", content.replace('"', r#"\""#).replace('\n', r#"\n"#))
+                        format!("1 {line},\"{}\",", content.replace('"', r#"\""#).replace('\n', r#"\n"#))
                     }
                     Difference::Remove(line, content) => {
-                        format!("\"remove\", {line}, \"{}\",", content.replace('"', r#"\""#).replace('\n', r#"\n"#))
+                        format!("0,{line},\"{}\",", content.replace('"', r#"\""#).replace('\n', r#"\n"#))
                     }
                 };
 
