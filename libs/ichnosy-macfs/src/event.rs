@@ -122,7 +122,7 @@ impl TryFrom<Vec<FSEventFlag>> for FSEventType {
             _ => 0x00
         };
 
-        if item_type == &ItemIsFile && action != &ItemCreated && value.contains(&ItemModified) {
+        if item_type == &ItemIsFile && value.contains(&ItemModified) {
             res = res | 0x02;
         }
         

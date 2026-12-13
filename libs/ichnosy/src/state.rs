@@ -128,14 +128,14 @@ impl Display for Event {
 
         if let FSEventType::FileEdited = self.event.event_type() {
             let additional = self.additional.clone().unwrap();
-            let mut _res = ", [".to_string();
+            let mut _res = ",[".to_string();
 
             let changes = additional.diff.changes;
 
             for change in changes {
                 let change = match change {
                     Difference::Add(line, content) => {
-                        format!("1 {line},\"{}\",", content.replace('"', r#"\""#).replace('\n', r#"\n"#))
+                        format!("1,{line},\"{}\",", content.replace('"', r#"\""#).replace('\n', r#"\n"#))
                     }
                     Difference::Remove(line, content) => {
                         format!("0,{line},\"{}\",", content.replace('"', r#"\""#).replace('\n', r#"\n"#))

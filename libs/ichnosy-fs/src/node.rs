@@ -168,7 +168,7 @@ impl FSNode {
         Ok(current_node)
     }
 
-    pub fn add_file(&mut self, path: &str) -> Result<(), Error> {
+    pub fn add_file(&mut self, path: &str) -> Result<&FSNode, Error> {
         if path == "" {
             return Err(Error::InvalidPath);
         }
@@ -189,7 +189,7 @@ impl FSNode {
             }
         }
 
-        Ok(())
+        Ok(self.find(path)?)
     }
 
     pub fn add_dir(&mut self, path: &str, ignore_list: &[String]) -> Result<(), Error> {
