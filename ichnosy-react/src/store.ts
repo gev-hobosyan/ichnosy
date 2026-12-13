@@ -12,7 +12,7 @@ type State = {
 
 type Actions = {
     setActiveFile: (path: string) => void,
-    updateFile: (path: string, edits: Edit[]) => void
+    updateFile: (path: string, edits: Edit[], closure: (line: number) => void) => void
 }
 
 const file = await getRecFile()
@@ -34,10 +34,9 @@ export const useIchn = create<State & Actions>((set) => ({
 
     setActiveFile: (path) =>
         set(state => ({ current_file: find(state.fs as FSNode, path) as File })),
-    updateFile: (path: string, edits: Edit[]) =>
+    updateFile: (path: string, edits: Edit[], closure) =>
         set(state => {
-            update(state.fs, path, edits)
-
+            update(state.fs, path, edits, closure)
             return {}
         })
 }))

@@ -1,10 +1,16 @@
-import {useIchn} from "../store.ts";
-import {useMemo, useState} from "react";
-import {Virtuoso} from "react-virtuoso";
+import { useIchn } from "../store.ts";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { Virtuoso } from "react-virtuoso";
+import getVisualLength from "../util/getVisualLength.ts";
+import { type KeyboardEvent } from "react";
 
 export default function CodeEditor() {
     const file = useIchn(state => state.current_file?.contents)
-    const [cursorPosition, serCursorPosition] = useState([10, 0])
+    const [cursorPosition, setCursorPosition] = useState([20, 10])
+
+    const inputRef = useRef<HTMLTextAreaElement | null>(null)
+    const probeRef = useRef<HTMLSpanElement>(null)
+    const pendingMove = useRef<{dx: number, dy: number}>(null)
 
     if (!file) {
         return <></>
@@ -12,24 +18,170 @@ export default function CodeEditor() {
 
     const lines = useMemo(() => file.split("\n"), [file]);
 
+    const moveCursorRight = useCallback(() => {
+        setCursorPosition(prev => {
+            if (prev[1] + 1 > lines[prev[0]].replaceAll("\t", "    ").length) {
+                if (prev[0] + 1 < lines.length) {
+                    return [prev[0] + 1, 0]
+                } else {
+                    return prev
+                }
+            }
+
+            return [prev[0], prev[1] + 1];
+        })
+    }, [])
+
+    const moveCursorLeft = useCallback(() => {
+        setCursorPosition(prev => {
+            if (prev[1] - 1 >= 0) {
+                return [prev[0], prev[1] - 1];
+            }
+
+            if (prev[0] != 0) {
+                return [prev[0] - 1, getVisualLength(lines[prev[0] - 1])];
+            }
+
+            return prev
+
+        })
+    }, [])
+
+    const moveCursorDown = useCallback(() => {
+        setCursorPosition(prev => {
+            if (prev[0] == lines.length - 1) {
+                return prev;
+            }
+
+            let newPos;
+
+            if (getVisualLength(lines[prev[0] + 1]) < prev[1]) {
+                newPos = [prev[0] + 1, getVisualLength(lines[prev[0] + 1])];
+            } else {
+                newPos = [prev[0] + 1, prev[1]];
+            }
+
+            animateCursor(prev, newPos)
+
+            return newPos;
+        })
+    }, [])
+
+    const moveCursorUp = useCallback(() => {
+        setCursorPosition(prev => {
+            if (prev[0] == 0) {
+                return prev;
+            }
+
+            let newPos;
+
+            if (getVisualLength(lines[prev[0] - 1]) < prev[1]) {
+                newPos = [prev[0] - 1, getVisualLength(lines[prev[0] - 1])];
+            } else {
+                newPos = [prev[0] - 1, prev[1]]
+            }
+
+            animateCursor(prev, newPos)
+
+            return newPos;
+        })
+    }, [])
+
+    const focusEditor = useCallback((e: React.MouseEvent) => {
+        if (inputRef.current && probeRef.current) {
+            inputRef.current.value = "";
+
+            inputRef.current.focus();
+
+            const charWidth = probeRef.current.getBoundingClientRect().width;
+            const left = probeRef.current.getBoundingClientRect().left;
+
+            const element: Element = e.currentTarget;
+            const rect = element.getBoundingClientRect();
+            const x = e.clientX - left - element.clientLeft;
+            const y = e.clientY - rect.top - element.clientTop + element.scrollTop;
+            const lineHeight = Number.parseInt(window.getComputedStyle(element).lineHeight)
+
+            const line = Math.min(Math.floor(y / lineHeight), lines.length)
+
+            const char = Math.max(Math.min(Math.floor(x / charWidth), lines[line].replaceAll("\t", "    ").length), 0)
+
+            setCursorPosition([line, char])
+        }
+    }, [inputRef, probeRef])
+
+    const moveCursor = useCallback((e: KeyboardEvent<HTMLTextAreaElement>) => {
+        if (e.key == "ArrowUp") {
+            moveCursorUp()
+        } else if (e.key == "ArrowDown") {
+            moveCursorDown()
+        } else if (e.key == "ArrowLeft") {
+            moveCursorLeft()
+        } else if (e.key == "ArrowRight") {
+            moveCursorRight()
+        }
+    }, [])
+
+    const cursorElement = useCallback((el: HTMLSpanElement | null) => {
+        const move = pendingMove.current;
+
+        if (!move || !el) return;
+
+        pendingMove.current = null;
+
+        el.style.setProperty("--dx", `${move.dx}px`);
+        el.style.setProperty("--dy", `${move.dy}px`);
+        el.classList.add("animate-cursor");
+        el.addEventListener("animationend", () => el.classList.remove("animate-cursor"), { once: true })
+    }, [])
+
+    const animateCursor = useCallback((oldPos: number[], newPos: number[]) => {
+        if (!probeRef.current) return;
+
+        const lineHeight = Number.parseInt(window.getComputedStyle(document.body).lineHeight);
+        const charWidth = probeRef.current.getBoundingClientRect().width;
+
+        const dy = (oldPos[0] - newPos[0]) * lineHeight
+        const dx = (oldPos[1] - newPos[1]) * charWidth
+
+        pendingMove.current = {dx, dy}
+    }, [])
+
     return (
         <div className="absolute bottom-0 right-0 bg-dark h-full w-[83%] rounded-l-secondary
                     rounded-br-main border border-white-transparent shadow-layer">
             <div className="w-full h-[7%] px-8 py-2.5 flex">
                 <div className="px-10 bg-[#151b1e] rounded-lg flex items-center justify-center">Test.tsx</div>
             </div>
-            <div className="w-full h-[92%] flex mt-2 overflow-scroll relative">
+            <div className="w-full h-[92%] flex mt-2 overflow-scroll font-jetbrains">
+                <span ref={probeRef} className="font-jetbrains tracking-wider w-[1ch] h-[1em] absolute bg-transparent ml-[4%]"></span>
+
                 <div className="w-full">
+                    <textarea 
+                        ref={inputRef} 
+                        className="absolute opacity-0 w-px h-px p-0 b-0 m-0 outline-none ring-0 
+                                resize-none overflow-hidden whitespace-pre pointer-events-none -z-1" 
+                        onChange={(e) => console.log(e.target.value)}
+                        onKeyDown={moveCursor}/>
                     <Virtuoso
-                        className="h-full!"
+                        onClick={focusEditor}
+                        className="h-full! cursor-text"
                         data={lines}
                         itemContent={(index, line) => (
                             <div className="flex items-center w-full">
                                 <p className="w-[4%] text-center text-gray-400" style={{ color: cursorPosition[0] === index ? "white" : "" }}>
                                     {index + 1}
                                 </p>
-                                <p className="whitespace-pre-wrap w-[96%]" style={{ background: cursorPosition[0] === index ? "rgba(255, 255, 255, 20%)" : "" }}>
+                                <p className="whitespace-pre-wrap w-[96%] tracking-wider relative" style={{ background: cursorPosition[0] === index ? "rgba(255, 255, 255, 20%)" : "" }}>
                                     {line || "\n"}
+                                    {cursorPosition[0] === index && (
+                                        <span className="bg-white/95 w-[1.5px] h-4 absolute transition-[left] duration-150 animate-cursor"
+                                              style={{
+                                                 top: "4px",
+                                                 left: `calc(${cursorPosition[1]} * (1ch + 0.045em))`,
+                                             }} ref={cursorElement}
+                                        />
+                                    )}
                                 </p>
                             </div>
                         )} />
