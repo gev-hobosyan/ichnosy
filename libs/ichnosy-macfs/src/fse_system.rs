@@ -13,6 +13,7 @@ use crate::fs_error::FSError;
 use crate::fs_event::FSEventFlag;
 use crate::fs_state::FSState;
 
+/// Responsible for watching the file system
 #[derive(Debug)]
 #[allow(unused)]
 pub struct FSESystem {
@@ -25,22 +26,30 @@ pub struct FSESystem {
 }
 
 impl FSESystem {
+    /// Init a new FSESystem
+    /// paths_to_watch - Currently accepts only one path
+    /// receiver - Used to receive the stop command
     pub unsafe fn new(paths_to_watch: Vec<String>, receiver: Receiver<bool>) -> Result<Self, FSError> {
-        if paths_to_watch.len() == 0 {
+        // Might be changed later
+        if paths_to_watch.len() != 1 {
             return Err(FSError::DirsRequired)
         }
 
+        // Check that all paths are directories
         for path in &paths_to_watch {
             if !Path::new(path).is_dir() {
                 return Err(FSError::NoSuchDirectory);
             }
         }
 
+        // Init the error and event channels
         let (error_tx, error_rx) = mpsc::channel();
         let (event_tx, event_rx) = mpsc::channel();
 
         let state = FSState::new(error_tx, event_tx)?;
 
+        // Unsafe
+        // Convert into a mutable pointer to pass into the FSEventStream
         let state = Box::into_raw(Box::new(state));
 
         // Note: 0 is the only valid option for version
@@ -53,12 +62,15 @@ impl FSESystem {
             copyDescription: None,
         };
 
+        // Convert the paths into a CFString
         let mut paths: Vec<CFRetained<CFString>> = paths_to_watch.iter().map(|entry| {
             CFString::from_str(&entry)
         }).collect();
 
         let paths_count = paths.len();
 
+        // Unsafe
+        // Convert the paths into a CFArray
         let paths_cf = unsafe {
             CFArray::new(
                 None,
@@ -68,20 +80,25 @@ impl FSESystem {
             ).unwrap()
         };
 
+        // Init the stream
         let stream = unsafe {
             FSEventStreamCreate(
                 None,
                 Some(callback),
                 &mut context,
                 &paths_cf,
+                // Start watching since now
                 kFSEventStreamEventIdSinceNow,
+                // 0 latency
                 0f64,
+                // Watch for file events
                 kFSEventStreamCreateFlagFileEvents
             )
         };
 
+        // Create a dispatch queue
         let dispatch_queue =
-            DispatchQueue::new("org.argo.ichnosy", DispatchQueueAttr::SERIAL);
+            DispatchQueue::new("org.argo.ichnosy-macfs", DispatchQueueAttr::SERIAL);
 
         Ok(Self {
             state,
@@ -93,6 +110,7 @@ impl FSESystem {
         })
     }
 
+    /// Init a loop to receive all the events
     pub unsafe fn watch<T, F>(&self, mut closure: F) -> Result<T, FSError>
     where F: FnMut(FSEvent) -> Result<T, FSError> {
         unsafe {
@@ -100,8 +118,10 @@ impl FSESystem {
             let event_rx = &self.receivers.1;
             let run_rx = &self.receivers.2;
 
+            // Set the stream to a dispatch queue
             FSEventStreamSetDispatchQueue(self.stream, Some(&self.dispatch_queue));
 
+            // Start the stream
             if !FSEventStreamStart(self.stream) {
                 panic!("err")
             }
@@ -109,6 +129,7 @@ impl FSESystem {
             loop {
                 let msg = run_rx.try_recv();
 
+                // Stop if the stop command is passed
                 if let Ok(running) = msg {
                     if !running {
                         return Err(FSError::Stopped)
@@ -142,6 +163,7 @@ impl FSESystem {
 }
 
 impl Drop for FSESystem {
+    /// Cleanup
     fn drop(&mut self) {
         unsafe {
             FSEventStreamStop(self.stream);
@@ -153,6 +175,8 @@ impl Drop for FSESystem {
     }
 }
 
+// Unsafe
+// An FFI function to pass as a callback for the stream
 #[allow(unused)]
 unsafe extern "C-unwind" fn callback(
     event: ConstFSEventStreamRef,
@@ -167,11 +191,13 @@ unsafe extern "C-unwind" fn callback(
             return;
         }
 
+        // Get the channels
         let state = info as *mut FSState;
 
         let event_tx = (*state).event_channel.clone();
         let error_tx = (*state).error_channel.clone();
 
+        // Compile the paths into a vec of &str
         let paths = unsafe { from_raw_parts(event_paths.as_ptr() as *const *const c_char, num_events) };
         let paths: Result<Vec<&str>, _> = paths.into_iter().map(|entry| {
             CStr::from_ptr(*entry).to_str()
@@ -191,9 +217,12 @@ unsafe extern "C-unwind" fn callback(
             .zip(flags)
             .zip(ids)
             .for_each(|((path, flag), id)| {
+                // TODO: add the ignore list
                 if !path.contains("target") && !path.contains("~") && !path.contains(".idea") {
+                    // Get the flags from bits
                     let flags = FSEventFlag::from_bits(*flag);
 
+                    // Convert into an event type
                     let event_type = FSEventType::try_from(flags.clone());
 
                     if let Err(err) = event_type{
@@ -202,6 +231,7 @@ unsafe extern "C-unwind" fn callback(
                         return;
                     }
 
+                    // Send the event through the event channel
                     event_tx.send(FSEvent::new(event_type.unwrap(), path, flags, id.clone())).unwrap();
                 }
             })

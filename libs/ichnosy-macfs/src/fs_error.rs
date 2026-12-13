@@ -16,6 +16,7 @@ pub enum FSError {
 }
 
 impl Display for FSError {
+    // TODO: write a good error message
     #[allow(unused)]
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -28,7 +29,7 @@ impl Display for FSError {
     }
 }
 
-impl From<io::Error> for FSError {
+impl From<Error> for FSError {
     fn from(value: Error) -> Self {
         Self::IoError(value.kind())
     }
