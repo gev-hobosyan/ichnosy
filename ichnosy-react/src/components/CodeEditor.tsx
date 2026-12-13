@@ -1,12 +1,12 @@
 import { useIchn } from "../store.ts";
-import { useCallback, useMemo, useRef, useState } from "react";
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import { Virtuoso } from "react-virtuoso";
 import getVisualLength from "../util/getVisualLength.ts";
 import { type KeyboardEvent } from "react";
 
 export default function CodeEditor() {
     const file = useIchn(state => state.current_file?.contents)
-    const [cursorPosition, setCursorPosition] = useState([20, 10])
+    const [cursorPosition, setCursorPosition] = useState([0, 0])
 
     const inputRef = useRef<HTMLTextAreaElement | null>(null)
     const probeRef = useRef<HTMLSpanElement>(null)
@@ -17,6 +17,10 @@ export default function CodeEditor() {
     }
 
     const lines = useMemo(() => file.split("\n"), [file]);
+
+    useEffect(() => {
+        setCursorPosition([0, 0])
+    }, [file]);
 
     const moveCursorRight = useCallback(() => {
         setCursorPosition(prev => {
@@ -30,7 +34,7 @@ export default function CodeEditor() {
 
             return [prev[0], prev[1] + 1];
         })
-    }, [])
+    }, [lines])
 
     const moveCursorLeft = useCallback(() => {
         setCursorPosition(prev => {
@@ -45,7 +49,7 @@ export default function CodeEditor() {
             return prev
 
         })
-    }, [])
+    }, [lines])
 
     const moveCursorDown = useCallback(() => {
         setCursorPosition(prev => {
@@ -65,7 +69,7 @@ export default function CodeEditor() {
 
             return newPos;
         })
-    }, [])
+    }, [lines])
 
     const moveCursorUp = useCallback(() => {
         setCursorPosition(prev => {
@@ -85,7 +89,7 @@ export default function CodeEditor() {
 
             return newPos;
         })
-    }, [])
+    }, [lines])
 
     const focusEditor = useCallback((e: React.MouseEvent) => {
         if (inputRef.current && probeRef.current) {
@@ -108,7 +112,7 @@ export default function CodeEditor() {
 
             setCursorPosition([line, char])
         }
-    }, [inputRef, probeRef])
+    }, [inputRef, probeRef, lines])
 
     const moveCursor = useCallback((e: KeyboardEvent<HTMLTextAreaElement>) => {
         if (e.key == "ArrowUp") {
@@ -120,7 +124,7 @@ export default function CodeEditor() {
         } else if (e.key == "ArrowRight") {
             moveCursorRight()
         }
-    }, [])
+    }, [lines])
 
     const cursorElement = useCallback((el: HTMLSpanElement | null) => {
         const move = pendingMove.current;
@@ -134,7 +138,6 @@ export default function CodeEditor() {
         el.classList.add("animate-cursor");
         el.addEventListener("animationend", () => el.classList.remove("animate-cursor"), { once: true })
     }, [])
-
     const animateCursor = useCallback((oldPos: number[], newPos: number[]) => {
         if (!probeRef.current) return;
 
@@ -161,8 +164,8 @@ export default function CodeEditor() {
                         ref={inputRef} 
                         className="absolute opacity-0 w-px h-px p-0 b-0 m-0 outline-none ring-0 
                                 resize-none overflow-hidden whitespace-pre pointer-events-none -z-1" 
-                        onChange={(e) => console.log(e.target.value)}
-                        onKeyDown={moveCursor}/>
+                        onKeyDown={moveCursor}
+                        autoFocus/>
                     <Virtuoso
                         onClick={focusEditor}
                         className="h-full! cursor-text"

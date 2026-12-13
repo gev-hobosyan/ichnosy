@@ -1,4 +1,9 @@
+import {useIchn} from "../store.ts";
+
 export default function ToolBar() {
+    const title = useIchn(state => state.fs.name)
+    const file_path = useIchn(state => state.current_file?.path)
+
     return (
         <div className="w-full h-[7%] flex px-5 items-center justify-between">
             <div className="flex gap-5">
@@ -8,8 +13,10 @@ export default function ToolBar() {
                     <div className="w-3 h-3 rounded-full bg-green-600"></div>
                 </div>
                 <div className="flex items-center gap-5">
-                    <p className="font-bold text-lg">Title</p>
-                    <p className="font-light text-sm text-gray-400">/src/test/<span>test.json</span></p>
+                    <p className="font-bold text-lg">{title}</p>
+                    <p className="font-light text-sm text-gray-400">{
+                        file_path
+                    }</p>
                 </div>
             </div>
             <div className="flex">

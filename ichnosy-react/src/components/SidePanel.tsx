@@ -1,12 +1,43 @@
 import {Dir, type FSNode, Root, File} from "../util/fs/fs_nodes.ts";
-import {type ReactNode} from "react";
+import {type ReactNode, useCallback} from "react";
 import {Folder, File as FileIcon} from "lucide-react";
+import {useIchn} from "../store.ts";
 
 interface Props {
     root: Root
 }
 
 export default function SidePanel({ root }: Props) {
+    const setActiveFile = useIchn(state => state.setActiveFile)
+
+    const renderFS = useCallback((node: FSNode, entry: string, spacing: number): ReactNode | undefined  => {
+        if (node instanceof File) {
+            return (
+                <li onClick={() => setActiveFile(node.path)} key={entry} className="flex items-center gap-1 hover:bg-gray/30 rounded-2xl px-1 mt-1 ml-1 transition-colors duration-150 cursor-pointer">
+                    <FileIcon className="w-4 h-4 stroke-white fill-gray"/> {entry}
+                </li>
+            )
+        } else if(node instanceof Root || node instanceof Dir) {
+            return (
+                <li key={entry}>
+                    <details>
+                        <summary>
+                            <div className="flex items-center gap-1 hover:bg-gray/30 rounded-2xl px-1 mt-1.5 transition-colors duration-150">
+                                <Folder className="w-4 h-4 stroke-gray fill-gray" />{entry}
+                            </div>
+                        </summary>
+                        <ul>
+                            {
+                                Object.entries(node.children).map(([entry, node]) => (
+                                    renderFS(node, entry, spacing + 20)
+                                ))
+                            }
+                        </ul>
+                    </details>
+                </li>
+            )
+        }
+    }, [])
 
     return (
         <>
@@ -32,33 +63,4 @@ export default function SidePanel({ root }: Props) {
             </div>
         </>
     )
-}
-
-function renderFS(node: FSNode, entry: string, spacing: number): ReactNode | undefined {
-    if (node instanceof File) {
-        return (
-            <li key={entry} className="flex items-center gap-1 hover:bg-gray/30 rounded-2xl px-1 mt-1 ml-1 transition-colors duration-150">
-                <FileIcon className="w-4 h-4 stroke-white fill-gray"/> {entry}
-            </li>
-        )
-    } else if(node instanceof Root || node instanceof Dir) {
-        return (
-            <li key={entry}>
-                <details>
-                    <summary>
-                        <div className="flex items-center gap-1 hover:bg-gray/30 rounded-2xl px-1 mt-1.5 transition-colors duration-150">
-                            <Folder className="w-4 h-4 stroke-gray fill-gray" />{entry}
-                        </div>
-                    </summary>
-                    <ul>
-                        {
-                            Object.entries(node.children).map(([entry, node]) => (
-                                renderFS(node, entry, spacing + 20)
-                            ))
-                        }
-                    </ul>
-                </details>
-            </li>
-        )
-    }
 }

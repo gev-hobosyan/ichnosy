@@ -24,9 +24,11 @@ export class Dir {
 
 export class File {
     contents: string
+    path: string
 
-    constructor(contents: string) {
+    constructor(contents: string, path: string) {
         this.contents = contents
+        this.path = path
     }
 }
 
@@ -73,13 +75,13 @@ export function add_file(node: FSNode, path: string, contents: string) {
 
     if (folder) {
         if (folder instanceof Root) {
-            (folder as Root).children[file_name] = new File(contents);
+            (folder as Root).children[file_name] = new File(contents, path);
         } else if (folder instanceof Dir) {
-            (folder as Dir).children[file_name] = new File(contents);
+            (folder as Dir).children[file_name] = new File(contents, path);
         }
     } else {
         const children: Record<string, FSNode> = {}
-        children[file_name] = new File(contents);
+        children[file_name] = new File(contents, path);
 
         add_dir(node, folder_path, children)
     }
