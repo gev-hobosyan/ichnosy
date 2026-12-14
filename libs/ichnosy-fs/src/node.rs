@@ -3,6 +3,7 @@ use std::fs;
 use std::path::PathBuf;
 use crate::error::Error;
 
+/// The root directory
 #[derive(Debug, Clone)]
 #[allow(unused)]
 pub struct Root {
@@ -13,6 +14,8 @@ pub struct Root {
 }
 
 impl Root {
+    /// Creates a new root from the path
+    /// It will scan the directory with the provided path, ignoring any items that are in the ignore list
     pub fn new(path: &str, ignore_list: Vec<String>) -> Result<Self, Error> {
         if path.len() == 0 {
             return Err(Error::NoSuchDirectory)
@@ -42,6 +45,10 @@ impl Root {
     }
 }
 
+/// An enum for all the node types
+/// Root - is the root directory of the project, all the operations are performed on the root
+/// Dir - a folder
+/// File - a file is the smallest unit, and hold the contents of the file in a string
 #[derive(Debug, Clone)]
 pub enum FSNode {
     Root(Root),
@@ -50,6 +57,8 @@ pub enum FSNode {
 }
 
 impl FSNode {
+    /// Get the root's path from a node
+    /// Checks if the node is a root
     pub fn root_path(&self) -> Result<String, Error> {
         let FSNode::Root(root) = self else {
             return Err(Error::RootRequired)
@@ -58,12 +67,14 @@ impl FSNode {
         Ok(root.path.clone())
     }
 
+    /// Reads a file
      pub fn file(path: &str) -> Result<Self, Error> {
         let contents = fs::read_to_string(path)?;
 
         Ok(Self::File(contents))
     }
 
+    /// Returns the directory, with all its children, ignores all the items in the ignore_list
     pub fn dir(path: &str, ignore_list: &[String]) -> Result<Self, Error> {
         let dir = PathBuf::from(path);
 
@@ -72,12 +83,14 @@ impl FSNode {
         Ok(Self::Dir(children))
     }
 
+    /// Returns the root, with all its children, ignores all the items in the ignore_list
     pub fn root(path: &str, ignore_list: Vec<String>) -> Result<Self, Error> {
         let root = Root::new(path, ignore_list)?;
 
         Ok(Self::Root(root))
     }
 
+    /// Returns a reference to the node
     pub fn find(&self, path: &str) -> Result<&Self, Error> {
         let Self::Root(root) = &self else {
             return Err(Error::RootRequired);
@@ -121,12 +134,14 @@ impl FSNode {
         Ok(current_node)
     }
 
+    /// Returns a clone of the node
     pub fn find_clone(&self, path: &str) -> Result<Self, Error> {
         let node = self.find(path)?;
 
         Ok(node.clone())
     }
 
+    /// Returns a mutable reference to the node
     pub fn find_mut(&mut self, path: &str) -> Result<&mut Self, Error> {
         let Self::Root(_) = &self else {
             return Err(Error::RootRequired);
@@ -168,6 +183,8 @@ impl FSNode {
         Ok(current_node)
     }
 
+    /// Adds a new file to the node
+    /// Returns an error if the node is a file
     pub fn add_file(&mut self, path: &str) -> Result<&FSNode, Error> {
         if path == "" {
             return Err(Error::InvalidPath);
@@ -192,6 +209,8 @@ impl FSNode {
         Ok(self.find(path)?)
     }
 
+    /// Adds a new directory to the node
+    /// Returns an error if the node is a file
     pub fn add_dir(&mut self, path: &str, ignore_list: &[String]) -> Result<(), Error> {
         if path == "" {
             return Err(Error::InvalidPath);
@@ -216,6 +235,7 @@ impl FSNode {
         Ok(())
     }
 
+    /// Updates a file at the path
     pub fn update(&mut self, path: &str) -> Result<(), Error> {
         let FSNode::Root(root) = self else {
             return Err(Error::RootRequired);
@@ -231,6 +251,7 @@ impl FSNode {
     }
 }
 
+/// Finds a Node at the specific path
 fn scan_dir(path: PathBuf, ignore_list: &[String]) -> Result<HashMap<String, FSNode>, Error> {
     if !path.is_dir() {
         return Err(Error::DirectoryRequired);
@@ -273,6 +294,7 @@ impl Into<HashMap<String, String>> for &FSNode {
     }
 }
 
+/// Returns a map of all the files in the path
 pub(crate) fn get_files(path: String, node: &FSNode) -> HashMap<String, String> {
     let mut files = HashMap::new();
 
@@ -296,6 +318,7 @@ pub(crate) fn get_files(path: String, node: &FSNode) -> HashMap<String, String> 
     files
 }
 
+/// Splits the path into the folder path and the file name
 fn split_path(path: &str) -> (String, String) {
     let mut path = path.to_string();
 
