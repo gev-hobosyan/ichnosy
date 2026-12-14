@@ -34,8 +34,8 @@ impl Ichnosy {
             return Err(IchnosyError::from(FSError::ErrorWhileParsingPaths));
         }
 
-        let root = FSNode::root(&paths_to_watch[0], ignore_list)?;
-        let watcher = unsafe { FSESystem::new(paths_to_watch, rx) }?;
+        let root = FSNode::root(&paths_to_watch[0], ignore_list.clone())?;
+        let watcher = unsafe { FSESystem::new(paths_to_watch, rx, ignore_list) }?;
 
         let state = State::new({
             let files = (&root).into();

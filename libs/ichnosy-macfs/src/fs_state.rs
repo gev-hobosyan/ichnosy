@@ -8,13 +8,15 @@ use crate::fs_error::FSError;
 pub struct FSState {
     pub(crate) error_channel: Sender<FSError>,
     pub(crate) event_channel: Sender<FSEvent>,
+    pub(crate) ignore_list: Vec<String>
 }
 
 impl FSState {
-    pub fn new(error_tx: Sender<FSError>, event_tx: Sender<FSEvent>) -> Result<Self, FSError>{
+    pub fn new(error_tx: Sender<FSError>, event_tx: Sender<FSEvent>, ignore_list: Vec<String>) -> Result<Self, FSError>{
         Ok(Self {
             error_channel: error_tx,
             event_channel: event_tx,
+            ignore_list
         })
     }
 }

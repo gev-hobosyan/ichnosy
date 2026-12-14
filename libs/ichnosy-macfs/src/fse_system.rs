@@ -29,7 +29,7 @@ impl FSESystem {
     /// Init a new FSESystem
     /// paths_to_watch - Currently accepts only one path
     /// receiver - Used to receive the stop command
-    pub unsafe fn new(paths_to_watch: Vec<String>, receiver: Receiver<bool>) -> Result<Self, FSError> {
+    pub unsafe fn new(paths_to_watch: Vec<String>, receiver: Receiver<bool>, ignore_list: Vec<String>) -> Result<Self, FSError> {
         // Might be changed later
         if paths_to_watch.len() != 1 {
             return Err(FSError::DirsRequired)
@@ -46,7 +46,7 @@ impl FSESystem {
         let (error_tx, error_rx) = mpsc::channel();
         let (event_tx, event_rx) = mpsc::channel();
 
-        let state = FSState::new(error_tx, event_tx)?;
+        let state = FSState::new(error_tx, event_tx, ignore_list)?;
 
         // Unsafe
         // Convert into a mutable pointer to pass into the FSEventStream
@@ -196,6 +196,7 @@ unsafe extern "C-unwind" fn callback(
 
         let event_tx = (*state).event_channel.clone();
         let error_tx = (*state).error_channel.clone();
+        let ignore_list = (*state).ignore_list.clone();
 
         // Compile the paths into a vec of &str
         let paths = unsafe { from_raw_parts(event_paths.as_ptr() as *const *const c_char, num_events) };
@@ -217,8 +218,10 @@ unsafe extern "C-unwind" fn callback(
             .zip(flags)
             .zip(ids)
             .for_each(|((path, flag), id)| {
-                // TODO: add the ignore list
-                if !path.contains("target") && !path.contains("~") && !path.contains(".idea") {
+                let sliced = path.split("/");
+                if !path.contains("~") && !should_ignore_path(path, &ignore_list) {
+                    println!("Path: {path}");
+
                     // Get the flags from bits
                     let flags = FSEventFlag::from_bits(*flag);
 
@@ -236,4 +239,17 @@ unsafe extern "C-unwind" fn callback(
                 }
             })
     }
+}
+
+/// Checks if the change should be ignored
+fn should_ignore_path(path: &str, ignore_list: &[String]) -> bool{
+    let path: Vec<&str> = path.split("/").collect();
+
+    for entry in ignore_list {
+        if path.contains(&entry.as_str()) {
+            return true
+        }
+    }
+
+    false
 }
