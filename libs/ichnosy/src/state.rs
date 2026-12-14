@@ -3,7 +3,6 @@ use std::fmt;
 use std::fmt::{Display, Formatter};
 use std::sync::{Arc, Mutex};
 use ichnosy_fs::diff::{Diff, Difference};
-use ichnosy_fs::node::FSNode;
 use ichnosy_macfs::event::{FSEvent, FSEventType};
 
 /// The state of the app

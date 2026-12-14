@@ -2,11 +2,14 @@ use std::io::{stdout, Write};
 use std::sync::mpsc;
 use std::{fs, thread};
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 use clap::Parser;
-use crossterm::event;
+use crossterm::{event, queue};
+use crossterm::cursor::MoveToColumn;
 use crossterm::event::{KeyCode, KeyEventKind, KeyModifiers};
 use crossterm::event::Event as CEvent;
-use crossterm::terminal::{disable_raw_mode, enable_raw_mode};
+use crossterm::style::{Color, Print, ResetColor, SetForegroundColor};
+use crossterm::terminal::{disable_raw_mode, enable_raw_mode, Clear, ClearType};
 use ichnosy::app::Ichnosy;
 use ichnosy::error::IchnosyError;
 use ichnosy_macfs::fs_error::FSError;
@@ -36,20 +39,43 @@ fn main() {
             ], rx, ignore_list, "dev-0.1", "Test", "ichnosy-cli/dev-0.1").unwrap();
 
             thread::spawn(move || {
+                let dots = ["○", "◉"];
+                let mut out = stdout();
+                let start = Instant::now();
+
                 loop {
-                    if let CEvent::Key(key) = event::read().unwrap() {
-                        if key.kind == KeyEventKind::Press {
-                            match (key.code, key.modifiers) {
-                                (KeyCode::Char('c'), KeyModifiers::CONTROL) => {
-                                    tx.send(false).unwrap();
-                                    break;
+                    let dot_id = ((start.elapsed().as_millis() / 300) % 2) as usize;
+                    let dot = dots[dot_id];
+
+                    queue!(
+                        out,
+                        MoveToColumn(0),
+                        SetForegroundColor(Color::Red),
+                        Print(dot),
+                        Print(" Recording (Press Ctrl-C to stop)"),
+                        ResetColor,
+                        Clear(ClearType::UntilNewLine),
+                    ).unwrap();
+                    out.flush().unwrap();
+
+                    if event::poll(Duration::from_millis(100)).unwrap() {
+                        if let CEvent::Key(key) = event::read().unwrap() {
+                            if key.kind == KeyEventKind::Press {
+                                match (key.code, key.modifiers) {
+                                    (KeyCode::Char('c'), KeyModifiers::CONTROL) => {
+                                        tx.send(false).unwrap();
+                                        cross_println!("");
+                                        break;
+                                    }
+                                    _ => {}
                                 }
-                                _ => {}
                             }
                         }
                     }
                 }
             });
+
+            // "·", "•", "●"
 
             match app.watch() {
                 Ok(_) => {}
@@ -59,12 +85,10 @@ fn main() {
 
                         fs::write(path + "/recording.ichn", app.output().to_string()).unwrap();
                     } else {
-                        cross_println!("{:?}", err);
+                        cross_println!("{}", err);
                     }
                 }
             };
-
-
         }
         None => {
             disable_raw_mode().unwrap();
