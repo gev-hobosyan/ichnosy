@@ -6,12 +6,20 @@ use ichnosy_fs::diff::{Diff, Difference};
 use ichnosy_fs::node::FSNode;
 use ichnosy_macfs::event::{FSEvent, FSEventType};
 
+/// The state of the app
+/// Holds the metadata and the events
 #[derive(Debug)]
 pub(crate) struct State {
     pub(crate) metadata: Metadata,
     pub(crate) events: Arc<Mutex<Vec<Event>>>
 }
 
+/// Holds the following information:
+/// The version of the app
+/// The title of the recording
+/// The tool used during recording
+/// The duration in milliseconds
+/// An initial snapshot of the files
 #[derive(Debug)]
 pub(crate) struct Metadata {
     version: String,
@@ -21,6 +29,7 @@ pub(crate) struct Metadata {
     files: Mutex<HashMap<String, String>>
 }
 
+/// A wrapper on top of an FSEvent holding also the timestamp and additional data
 #[derive(Debug)]
 pub(crate) struct Event {
     pub(crate) additional: Option<AdditionalData>,
@@ -28,6 +37,7 @@ pub(crate) struct Event {
     pub(crate) timestamp: u32
 }
 
+/// Holds a list of differences in a file
 #[derive(Debug, Clone)]
 pub struct AdditionalData {
     diff: Diff
@@ -85,6 +95,7 @@ impl Event {
 impl State {
     pub(crate) fn new(root: &FSNode) -> Self {
         let files = root.into();
+        // TODO: add metadata to the parameters
         let metadata = Metadata::new("dev-0.1".to_string(), "Test".to_string(),
                                      "ichnosy-cli/dev-0.1".to_string(), 0, files);
 

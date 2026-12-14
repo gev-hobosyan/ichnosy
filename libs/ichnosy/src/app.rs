@@ -10,6 +10,8 @@ use ichnosy_macfs::fse_system::FSESystem;
 use crate::error::IchnosyError;
 use crate::state::{AdditionalData, Event, State};
 
+/// The app instance
+/// Holds all the information and manages the loop
 pub struct Ichnosy {
     watcher: FSESystem,
     state: State,
@@ -19,6 +21,7 @@ pub struct Ichnosy {
 }
 
 impl Ichnosy {
+    /// Creates a new app instance
     pub fn new(paths_to_watch: Vec<String>, rx: Receiver<bool>, ignore_list: Vec<String>) -> Result<Self, IchnosyError> {
         if paths_to_watch.len() != 1 {
             return Err(IchnosyError::from(FSError::ErrorWhileParsingPaths));
@@ -38,6 +41,7 @@ impl Ichnosy {
         })
     }
 
+    /// Watches the root, and creates an event on every change
     pub fn watch(&mut self) -> Result<(), IchnosyError> {
         let events_handle = Arc::clone(&self.state.events);
         let start = self.recording_start;
@@ -92,10 +96,12 @@ impl Ichnosy {
         Ok(())
     }
 
+    /// Compiles all the events into a string
     pub fn compile(&mut self){
         self.output = self.state.to_string();
     }
 
+    /// Returns the output of the app
     pub fn output(&self) -> String {
         self.output.clone()
     }
