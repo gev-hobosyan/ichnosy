@@ -16,16 +16,19 @@ pub enum FSError {
 }
 
 impl Display for FSError {
-    // TODO: write a good error message
     #[allow(unused)]
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        match self {
-            FSError::NoSuchDirectory => {}
-            FSError::DirsRequired => {}
-            _ => {}
-        }
-
-        Ok(())
+        write!(f, "{}", match self {
+            FSError::NoSuchDirectory => "Directory is not found",
+            FSError::DirsRequired => "Directory is required",
+            FSError::ErrorWhileParsingPaths => "An error has occurred while parsing paths",
+            FSError::ChannelDisconnected => "Channel has been disconnected",
+            FSError::AdditionalActionsRequired => "Additional actions are required",
+            FSError::UnrecognisedEvent => "Unrecognized event has been passed",
+            FSError::Stopped => "The app was stopped",
+            FSError::UnexpectedError => "An unexpected error has occurred",
+            FSError::IoError(_) => "IoError"
+        })
     }
 }
 

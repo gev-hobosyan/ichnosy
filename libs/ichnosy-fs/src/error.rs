@@ -8,7 +8,7 @@ pub enum Error {
     DirectoryRequired,
     RootRequired,
     NotFound,
-    IOError(io::ErrorKind),
+    IoError(io::ErrorKind),
     UnexpectedError,
     InvalidPath
 }
@@ -16,12 +16,21 @@ pub enum Error {
 impl Display for Error {
     #[allow(unused)]
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        todo!()
+        write!(f, "{}", match self {
+            Error::NoSuchDirectory => "Directory is not found",
+            Error::IoError(_) => "IoError",
+            Error::NoSuchFile => "File is not found",
+            Error::DirectoryRequired => "Directory is required",
+            Error::RootRequired => "Root is required",
+            Error::NotFound => "Item is not found",
+            Error::UnexpectedError => "An unexpected error has occurred",
+            Error::InvalidPath => "Path is not valid",
+        })
     }
 }
 
 impl From<io::Error> for Error {
     fn from(value: io::Error) -> Self {
-        Self::IOError(value.kind())
+        Self::IoError(value.kind())
     }
 }
