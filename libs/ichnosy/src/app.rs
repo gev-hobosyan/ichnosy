@@ -8,7 +8,7 @@ use ichnosy_macfs::event::FSEventType;
 use ichnosy_macfs::fs_error::FSError;
 use ichnosy_macfs::fse_system::FSESystem;
 use crate::error::IchnosyError;
-use crate::state::{AdditionalData, Event, State};
+use crate::state::{AdditionalData, Event, Metadata, State};
 
 /// The app instance
 /// Holds all the information and manages the loop
@@ -22,14 +22,26 @@ pub struct Ichnosy {
 
 impl Ichnosy {
     /// Creates a new app instance
-    pub fn new(paths_to_watch: Vec<String>, rx: Receiver<bool>, ignore_list: Vec<String>) -> Result<Self, IchnosyError> {
+    pub fn new(
+        paths_to_watch: Vec<String>,
+        rx: Receiver<bool>,
+        ignore_list: Vec<String>,
+        version: &str,
+        title: &str,
+        tool: &str
+    ) -> Result<Self, IchnosyError> {
         if paths_to_watch.len() != 1 {
             return Err(IchnosyError::from(FSError::ErrorWhileParsingPaths));
         }
 
         let root = FSNode::root(&paths_to_watch[0], ignore_list)?;
         let watcher = unsafe { FSESystem::new(paths_to_watch, rx) }?;
-        let state = State::new(&root);
+
+        let state = State::new({
+            let files = (&root).into();
+            Metadata::new(version.to_string(), title.to_string(),
+                                         tool.to_string(), 0, files)
+        });
         let recording_start = Instant::now() + Duration::from_secs(1);
 
         Ok(Self {
@@ -83,7 +95,7 @@ impl Ichnosy {
                         events.push(Event::new(event, start.elapsed().as_millis() as u32));
                     }
 
-                    // TODO: maybe find a better way of changing duration
+                    // maybe find a better way of changing duration
                     *duration = start.elapsed().as_millis() as u32 + 200;
                 }
 

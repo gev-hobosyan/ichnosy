@@ -33,7 +33,7 @@ fn main() {
 
             let mut app = Ichnosy::new(vec![
                 path.clone()
-            ], rx, ignore_list).unwrap();
+            ], rx, ignore_list, "dev-0.1", "Test", "ichnosy-cli/dev-0.1").unwrap();
 
             thread::spawn(move || {
                 loop {

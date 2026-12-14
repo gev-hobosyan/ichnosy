@@ -50,7 +50,7 @@ impl AdditionalData {
 }
 
 impl Display for State {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.metadata)?;
         let events = self.events.lock().unwrap();
 
@@ -68,7 +68,7 @@ impl Metadata {
             version,
             title,
             tool,
-            duration: duration,
+            duration,
             files: Mutex::new(files)
         }
     }
@@ -93,12 +93,7 @@ impl Event {
 }
 
 impl State {
-    pub(crate) fn new(root: &FSNode) -> Self {
-        let files = root.into();
-        // TODO: add metadata to the parameters
-        let metadata = Metadata::new("dev-0.1".to_string(), "Test".to_string(),
-                                     "ichnosy-cli/dev-0.1".to_string(), 0, files);
-
+    pub(crate) fn new(metadata: Metadata) -> Self {
         Self {
             metadata,
             events: Arc::new(Mutex::new(vec![])),
@@ -107,7 +102,7 @@ impl State {
 }
 
 impl Display for Metadata {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         let duration = self.duration;
 
         let Ok(files) = self.files.lock() else {
