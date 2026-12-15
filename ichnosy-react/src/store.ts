@@ -6,7 +6,7 @@ import {type Edit, Event, Metadata} from "./types";
 type State = {
     initial: Root,
     fs: Root,
-    current_file: File | undefined,
+    currentFile: File | undefined,
     events: Event[],
     metadata: Metadata
 }
@@ -33,12 +33,12 @@ const events: Event[] = lines.slice(1, lines.length)
 export const useIchn = create<State & Actions>((set) => ({
     initial,
     fs: root,
-    current_file: undefined,
+    currentFile: undefined,
     events,
     metadata,
 
     setActiveFile: (path) =>
-        set(state => ({ current_file: find(state.fs as FSNode, path) as File })),
+        set(state => ({ currentFile: find(state.fs as FSNode, path) as File })),
     updateFile: (path: string, edits: Edit[], closure) =>
         set(state => {
             update(state.fs, path, edits, closure)

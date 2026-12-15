@@ -6,7 +6,6 @@ export class Metadata {
     files: Record<string, string>
 
     constructor(metadataString: string) {
-        console.log(metadataString)
         const metadata = JSON.parse(metadataString)
 
         this.version = metadata[0]
@@ -58,7 +57,6 @@ export class Event {
     edits: Edit[]
 
     constructor(eventString: string) {
-        console.log(eventString[45])
 
         const event = JSON.parse(eventString
             .replace(/\r/g, "\\r")

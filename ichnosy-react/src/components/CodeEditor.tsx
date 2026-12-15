@@ -5,18 +5,14 @@ import getVisualLength from "../util/getVisualLength.ts";
 import { type KeyboardEvent } from "react";
 
 export default function CodeEditor() {
-    const file = useIchn(state => state.current_file?.contents)
+    const file = useIchn(state => state.currentFile?.contents)
     const [cursorPosition, setCursorPosition] = useState([0, 0])
 
     const inputRef = useRef<HTMLTextAreaElement | null>(null)
     const probeRef = useRef<HTMLSpanElement>(null)
     const pendingMove = useRef<{dx: number, dy: number}>(null)
 
-    if (!file) {
-        return <></>
-    }
-
-    const lines = useMemo(() => file.split("\n"), [file]);
+    const lines = useMemo(() => file ? file.split("\n") : [], [file]);
 
     useEffect(() => {
         setCursorPosition([0, 0])
@@ -152,43 +148,48 @@ export default function CodeEditor() {
 
     return (
         <div className="absolute bottom-0 right-0 bg-dark h-full w-[83%] rounded-tl-secondary border-t border-x border-white-transparent shadow-editor">
-            <div className="w-full h-[7%] px-8 py-2.5 flex">
-                <div className="px-10 bg-[#151b1e] rounded-lg flex items-center justify-center">Test.tsx</div>
-            </div>
-            <div className="w-full h-[92%] flex mt-2 overflow-scroll font-jetbrains">
-                <span ref={probeRef} className="font-jetbrains tracking-wider w-[1ch] h-[1em] absolute bg-transparent ml-[4%]"></span>
+            {file ? (<>
+                <div className="w-full h-[7%] px-8 py-2.5 flex">
+                    <div className="px-10 bg-[#151b1e] rounded-lg flex items-center justify-center">Test.tsx</div>
+                </div>
+                <div className="w-full h-[92%] flex mt-2 overflow-scroll font-jetbrains">
+                    <span ref={probeRef} className="font-jetbrains tracking-wider w-[1ch] h-[1em] absolute bg-transparent ml-[4%]"></span>
 
-                <div className="w-full">
-                    <textarea 
-                        ref={inputRef} 
-                        className="absolute opacity-0 w-px h-px p-0 b-0 m-0 outline-none ring-0 
-                                resize-none overflow-hidden whitespace-pre pointer-events-none -z-1" 
+                    <div className="w-full">
+                    <textarea
+                        ref={inputRef}
+                        className="absolute opacity-0 w-px h-px p-0 b-0 m-0 outline-none ring-0
+                                resize-none overflow-hidden whitespace-pre pointer-events-none -z-1"
                         onKeyDown={moveCursor}
                         autoFocus/>
-                    <Virtuoso
-                        onClick={focusEditor}
-                        className="h-full! cursor-text"
-                        data={lines}
-                        itemContent={(index, line) => (
-                            <div className="flex items-center w-full">
-                                <p className="w-[4%] text-center text-gray-400" style={{ color: cursorPosition[0] === index ? "white" : "" }}>
-                                    {index + 1}
-                                </p>
-                                <p className="whitespace-pre-wrap w-[96%] tracking-wider relative" style={{ background: cursorPosition[0] === index ? "rgba(255, 255, 255, 20%)" : "" }}>
-                                    {line || "\n"}
-                                    {cursorPosition[0] === index && (
-                                        <span className="bg-white/95 w-[1.5px] h-4 absolute transition-[left] duration-150 animate-cursor"
-                                              style={{
-                                                 top: "4px",
-                                                 left: `calc(${cursorPosition[1]} * (1ch + 0.045em))`,
-                                             }} ref={cursorElement}
-                                        />
-                                    )}
-                                </p>
-                            </div>
-                        )} />
+                        <Virtuoso
+                            onClick={focusEditor}
+                            className="h-full! cursor-text"
+                            data={lines}
+                            itemContent={(index, line) => (
+                                <div className="flex items-center w-full">
+                                    <p className="w-[4%] text-center text-gray-400" style={{ color: cursorPosition[0] === index ? "white" : "" }}>
+                                        {index + 1}
+                                    </p>
+                                    <p className="whitespace-pre-wrap w-[96%] tracking-wider relative" style={{ background: cursorPosition[0] === index ? "rgba(255, 255, 255, 20%)" : "" }}>
+                                        {line || "\n"}
+                                        {cursorPosition[0] === index && (
+                                            <span className="bg-white/95 w-[1.5px] h-4 absolute transition-[left] duration-150 animate-cursor"
+                                                  style={{
+                                                      top: "4px",
+                                                      left: `calc(${cursorPosition[1]} * (1ch + 0.045em))`,
+                                                  }} ref={cursorElement}
+                                            />
+                                        )}
+                                    </p>
+                                </div>
+                            )} />
+                    </div>
                 </div>
-            </div>
+            </>) : (<div className="w-full h-full bg-transparent flex items-center justify-center flex-col gap-10">
+                <img src="/logo.svg" alt="logo" className="w-100"/>
+                <h1 className="font-jetbrains text-6xl">Ichnosy</h1>
+            </div>)}
         </div>
     )
 }

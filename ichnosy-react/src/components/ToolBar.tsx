@@ -2,7 +2,7 @@ import {useIchn} from "../store.ts";
 
 export default function ToolBar() {
     const title = useIchn(state => state.fs.name)
-    const file_path = useIchn(state => state.current_file?.path)
+    const file_path = useIchn(state => state.currentFile?.path)
 
     return (
         <div className="w-full h-[7%] flex px-5 items-center justify-between">
