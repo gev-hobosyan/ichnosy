@@ -151,8 +151,7 @@ export default function CodeEditor() {
     }, [])
 
     return (
-        <div className="absolute bottom-0 right-0 bg-dark h-full w-[83%] rounded-l-secondary
-                    rounded-br-main border border-white-transparent shadow-layer">
+        <div className="absolute bottom-0 right-0 bg-dark h-full w-[83%] rounded-tl-secondary border-t border-x border-white-transparent shadow-editor">
             <div className="w-full h-[7%] px-8 py-2.5 flex">
                 <div className="px-10 bg-[#151b1e] rounded-lg flex items-center justify-center">Test.tsx</div>
             </div>

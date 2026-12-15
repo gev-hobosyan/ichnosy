@@ -27,12 +27,17 @@ html, body {
     --color-gray: #6b777d;
     --color-mint-transparent: #3ee6c1 12%;
     --color-mint: #3ee6c1;
+    --color-darker: rgb(19, 24, 26);
+    --color-muted: rgba(242, 255, 246, 60%);
+
     --font-jetbrains: "JetBrains Mono", monospace;
 
     --radius-main: 18px;
     --radius-secondary: 14px;
 
     --shadow-layer: -3px 0 10px 0 rgba(0, 0, 0, 45%);
+    --shadow-editor: -3px -5px 10px -2px rgba(0, 0, 0, 45%);
+    --shadow-timeline: 0px -10px 10px -5px rgba(0, 0, 0, 45%);
 }
 
 .glass {
