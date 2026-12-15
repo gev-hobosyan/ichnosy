@@ -37,8 +37,8 @@ const events: Event[] = lines.slice(1, lines.length)
 export const useIchn = create<State & Actions>((set) => ({
     initial,
     fs: root,
-    currentFile: find(root, "hello/hello.txt") as File,
-    tabs: ["hello/hello.txt"],
+    currentFile: find(root, "/hello/hello.txt") as File,
+    tabs: ["/hello/hello.txt"],
     events,
     metadata,
 
@@ -54,7 +54,7 @@ export const useIchn = create<State & Actions>((set) => ({
             let tabs = state.tabs;
 
             if (!state.tabs.includes(path)) {
-                tabs = [...tabs, path]
+                tabs = [...tabs, path.startsWith("/") ? path : "/" + path]
             }
 
             return {
@@ -74,7 +74,9 @@ export const useIchn = create<State & Actions>((set) => ({
         set(state => {
             let currentFile = state.currentFile;
 
-            if (state.tabs[id] === currentFile?.path.slice(1, currentFile?.path.length)) {
+            console.log(currentFile, state.tabs[0])
+
+            if (currentFile?.path === state.tabs[0]) {
                 currentFile = undefined;
             }
 

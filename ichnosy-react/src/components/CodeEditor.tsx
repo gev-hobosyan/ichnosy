@@ -21,12 +21,12 @@ export default function CodeEditor() {
     const lines = useMemo(() => file ? file.split("\n") : [], [file]);
 
     useEffect(() => {
-        setCursorPosition([0, 0])
-    }, [file]);
+        setCursorPosition([0, getVisualLength(lines[0])])
+    }, [lines]);
 
     const moveCursorRight = useCallback(() => {
         setCursorPosition(prev => {
-            if (prev[1] + 1 > lines[prev[0]].replaceAll("\t", "    ").length) {
+            if (prev[1] + 1 > getVisualLength(lines[prev[0]])) {
                 if (prev[0] + 1 < lines.length) {
                     return [prev[0] + 1, 0]
                 } else {
@@ -110,7 +110,7 @@ export default function CodeEditor() {
 
             const line = Math.min(Math.floor(y / lineHeight), lines.length)
 
-            const char = Math.max(Math.min(Math.floor(x / charWidth), lines[line].replaceAll("\t", "    ").length), 0)
+            const char = Math.max(Math.min(Math.floor(x / charWidth), getVisualLength(lines[line])), 0)
 
             setCursorPosition([line, char])
         }
