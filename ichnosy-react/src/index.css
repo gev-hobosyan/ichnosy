@@ -38,6 +38,7 @@ html, body {
     --shadow-layer: -3px 0 10px 0 rgba(0, 0, 0, 45%);
     --shadow-editor: -3px -5px 10px -2px rgba(0, 0, 0, 45%);
     --shadow-timeline: 0px -10px 10px -5px rgba(0, 0, 0, 45%);
+    --shadow-tab: 0px 6px 5px -4px #3ee6c1;
 }
 
 .glass {
