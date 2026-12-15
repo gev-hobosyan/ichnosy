@@ -3,9 +3,15 @@ import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import { Virtuoso } from "react-virtuoso";
 import getVisualLength from "../util/getVisualLength.ts";
 import { type KeyboardEvent } from "react";
+import {parsePathToName} from "../util/util.ts";
+import {X} from "lucide-react";
 
 export default function CodeEditor() {
     const file = useIchn(state => state.currentFile?.contents)
+    const tabs = useIchn(state => state.tabs)
+    const openTab = useIchn(state => state.switchTab)
+    const closeTab = useIchn(state => state.closeTab)
+
     const [cursorPosition, setCursorPosition] = useState([0, 0])
 
     const inputRef = useRef<HTMLTextAreaElement | null>(null)
@@ -134,6 +140,7 @@ export default function CodeEditor() {
         el.classList.add("animate-cursor");
         el.addEventListener("animationend", () => el.classList.remove("animate-cursor"), { once: true })
     }, [])
+
     const animateCursor = useCallback((oldPos: number[], newPos: number[]) => {
         if (!probeRef.current) return;
 
@@ -149,8 +156,14 @@ export default function CodeEditor() {
     return (
         <div className="absolute bottom-0 right-0 bg-dark h-full w-[83%] rounded-tl-secondary border-t border-x border-white-transparent shadow-editor">
             {file ? (<>
-                <div className="w-full h-[7%] px-8 py-2.5 flex">
-                    <div className="px-10 bg-[#151b1e] rounded-lg flex items-center justify-center">Test.tsx</div>
+                <div className="w-full h-[7%] px-8 py-2.5 flex items-center gap-2 overflow-x-scroll">
+                    {tabs.map((tab, index) => (
+                        <div onClick={() => openTab(index)} key={tab}
+                            className="px-5 gap-1 h-full bg-[#151b1e] rounded-lg flex items-center justify-between cursor-pointer transition-colors duration-200 hover:bg-[#2e3b41] relative">
+                            {parsePathToName(tab)}
+                            <X className="w-3.5 h-3.5 translate-y-px hover:scale-110 transition-all duration-200" onClick={() => closeTab(index)}/>
+                        </div>
+                    ))}
                 </div>
                 <div className="w-full h-[92%] flex mt-2 overflow-scroll font-jetbrains">
                     <span ref={probeRef} className="font-jetbrains tracking-wider w-[1ch] h-[1em] absolute bg-transparent ml-[4%]"></span>

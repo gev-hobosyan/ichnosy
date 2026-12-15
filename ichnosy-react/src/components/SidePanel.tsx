@@ -8,12 +8,12 @@ interface Props {
 }
 
 export default function SidePanel({ root }: Props) {
-    const setActiveFile = useIchn(state => state.setActiveFile)
+    const openFile = useIchn(state => state.openFile)
 
     const renderFS = useCallback((node: FSNode, entry: string, spacing: number): ReactNode | undefined  => {
         if (node instanceof File) {
             return (
-                <li onClick={() => setActiveFile(node.path)} key={entry} className="flex items-center gap-1 hover:bg-gray/30 rounded-2xl px-1 mt-1 ml-1 transition-colors duration-150 cursor-pointer">
+                <li onClick={() => openFile(node.path)} key={entry} className="flex items-center gap-1 hover:bg-gray/30 rounded-2xl px-1 mt-1 ml-1 transition-colors duration-150 cursor-pointer">
                     <FileIcon className="w-4 h-4 stroke-white fill-gray"/> {entry}
                 </li>
             )

@@ -6,6 +6,7 @@ import {type Edit, Event, Metadata} from "./types";
 type State = {
     initial: Root,
     fs: Root,
+    tabs: string[],
     currentFile: File | undefined,
     events: Event[],
     metadata: Metadata
@@ -13,7 +14,10 @@ type State = {
 
 type Actions = {
     setActiveFile: (path: string) => void,
-    updateFile: (path: string, edits: Edit[], closure: (line: number) => void) => void
+    updateFile: (path: string, edits: Edit[], closure: (line: number) => void) => void,
+    openFile: (path: string) => void,
+    switchTab: (id: number) => void,
+    closeTab: (id: number) => void
 }
 
 const file = await getRecFile()
@@ -33,7 +37,8 @@ const events: Event[] = lines.slice(1, lines.length)
 export const useIchn = create<State & Actions>((set) => ({
     initial,
     fs: root,
-    currentFile: undefined,
+    currentFile: find(root, "hello/hello.txt") as File,
+    tabs: ["hello/hello.txt"],
     events,
     metadata,
 
@@ -43,5 +48,39 @@ export const useIchn = create<State & Actions>((set) => ({
         set(state => {
             update(state.fs, path, edits, closure)
             return {}
+        }),
+    openFile: (path: string) =>
+        set(state => {
+            let tabs = state.tabs;
+
+            if (!state.tabs.includes(path)) {
+                tabs = [...tabs, path]
+            }
+
+            return {
+                tabs,
+                currentFile: find(state.fs, path) as File
+            }
+        }),
+    switchTab: (id: number) =>
+        set(state => {
+            if (!state.tabs[id]) return {};
+
+            return {
+                currentFile: find(state.fs, state.tabs[id]) as File
+            }
+        }),
+    closeTab: (id: number) =>
+        set(state => {
+            let currentFile = state.currentFile;
+
+            if (state.tabs[id] === currentFile?.path.slice(1, currentFile?.path.length)) {
+                currentFile = undefined;
+            }
+
+            return {
+                currentFile: currentFile,
+                tabs: state.tabs.toSpliced(id, 1)
+            }
         })
 }))
