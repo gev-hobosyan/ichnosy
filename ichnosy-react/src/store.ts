@@ -1,5 +1,5 @@
 import {create} from "zustand";
-import {File, find, type FSNode, reconstruct, type Root, update} from "./util/fs/fs_nodes.ts";
+import {add_dir, add_file, File, find, type FSNode, reconstruct, type Root, update} from "./util/fs/fs_nodes.ts";
 import getRecFile, {replaceEscapeChars} from "./util/getRecFile.ts";
 import {type Edit, Event, Metadata} from "./types";
 
@@ -9,7 +9,8 @@ type State = {
     tabs: string[],
     currentFile: File | undefined,
     events: Event[],
-    metadata: Metadata
+    metadata: Metadata,
+    fsRevision: number
 }
 
 type Actions = {
@@ -17,7 +18,9 @@ type Actions = {
     updateFile: (path: string, edits: Edit[], closure: (line: number) => void) => void,
     openFile: (path: string) => void,
     switchTab: (id: number) => void,
-    closeTab: (id: number) => void
+    closeTab: (id: number) => void,
+    addDir: (path: string) => void,
+    addFile: (path: string) => void
 }
 
 const file = await getRecFile()
@@ -37,10 +40,12 @@ const events: Event[] = lines.slice(1, lines.length)
 export const useIchn = create<State & Actions>((set) => ({
     initial,
     fs: root,
-    currentFile: find(root, "/hello/hello.txt") as File,
-    tabs: ["/hello/hello.txt"],
+    currentFile: undefined,
+    // currentFile: find(root, "/hello/hello.txt") as File,
+    tabs: [],
     events,
     metadata,
+    fsRevision: 0,
 
     setActiveFile: (path) =>
         set(state => ({ currentFile: find(state.fs as FSNode, path) as File })),
@@ -85,5 +90,17 @@ export const useIchn = create<State & Actions>((set) => ({
                 currentFile: currentFile,
                 tabs: tabs
             }
+        }),
+    addDir: (path: string) =>
+        set(state => {
+            add_dir(state.fs, path, {})
+
+            return { fsRevision: state.fsRevision + 1 }
+        }),
+    addFile: (path: string) =>
+        set(state => {
+            add_file(state.fs, path, "")
+
+            return { fsRevision: state.fsRevision + 1 }
         })
 }))

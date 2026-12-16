@@ -3,12 +3,13 @@ import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import { Virtuoso } from "react-virtuoso";
 import getVisualLength from "../util/getVisualLength.ts";
 import { type KeyboardEvent } from "react";
-import {parsePathToName} from "../util/util.ts";
-import {X} from "lucide-react";
 import TabList from "./TabList.tsx";
 
 export default function CodeEditor() {
     const file = useIchn(state => state.currentFile?.contents)
+    const events = useIchn(state => state.events)
+    const addDir = useIchn(state => state.addDir)
+    const addFile = useIchn(state => state.addFile)
 
     const [cursorPosition, setCursorPosition] = useState([0, 0])
 
@@ -16,7 +17,7 @@ export default function CodeEditor() {
     const probeRef = useRef<HTMLSpanElement>(null)
     const pendingMove = useRef<{dx: number, dy: number}>(null)
 
-    const lines = useMemo(() => file ? file.split("\n") : [], [file]);
+    const lines = useMemo(() => file ? file.split("\n") : [""], [file]);
 
     useEffect(() => {
         setCursorPosition([0, getVisualLength(lines[0])])
@@ -151,9 +152,23 @@ export default function CodeEditor() {
         pendingMove.current = {dx, dy}
     }, [])
 
+    useEffect(() => {
+        for (const event of events) {
+            setTimeout(() => {
+                if (event.event_type === "dir_created") {
+                    addDir(event.path)
+                }
+
+                if (event.event_type === "file_created") {
+                    addFile(event.path)
+                }
+            }, event.timestamp)
+        }
+    }, [])
+
     return (
         <div className="absolute bottom-0 right-0 bg-dark h-full w-[83%] rounded-tl-secondary border-t border-x border-white-transparent shadow-editor">
-            {file ? (<>
+            {file !== undefined ? (<>
                 <TabList />
                 <div className="w-full h-[92%] flex mt-2 overflow-scroll font-jetbrains">
                     <span ref={probeRef} className="font-jetbrains tracking-wider w-[1ch] h-[1em] absolute bg-transparent ml-[4%]"></span>

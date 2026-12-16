@@ -1,13 +1,11 @@
 import {Dir, type FSNode, Root, File} from "../util/fs/fs_nodes.ts";
-import {type ReactNode, useCallback} from "react";
+import {type ReactNode, useCallback, useEffect} from "react";
 import {Folder, File as FileIcon} from "lucide-react";
 import {useIchn} from "../store.ts";
 
-interface Props {
-    root: Root
-}
-
-export default function SidePanel({ root }: Props) {
+export default function SidePanel() {
+    const root = useIchn(state => state.fs.children)
+    const revision = useIchn(state => state.fsRevision)
     const openFile = useIchn(state => state.openFile)
 
     const renderFS = useCallback((node: FSNode, entry: string, spacing: number): ReactNode | undefined  => {
@@ -37,7 +35,7 @@ export default function SidePanel({ root }: Props) {
                 </li>
             )
         }
-    }, [])
+    }, [root, revision])
 
     return (
         <>
@@ -52,7 +50,7 @@ export default function SidePanel({ root }: Props) {
                             </summary>
                             <ul className="ml-2">
                                 {
-                                    Object.entries(root.children).map(([entry, node]) => (
+                                    Object.entries(root).map(([entry, node]) => (
                                         renderFS(node, entry, 40)
                                     ))
                                 }

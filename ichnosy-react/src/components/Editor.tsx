@@ -12,7 +12,7 @@ export default function Editor() {
             border border-white-transparent">
                 <ToolBar />
                 <div className="w-full relative h-[86%]">
-                    <SidePanel root={root} />
+                    <SidePanel />
                     <CodeEditor />
                 </div>
                 <div className="w-full h-[7%]">
