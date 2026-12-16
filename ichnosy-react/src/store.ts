@@ -74,10 +74,10 @@ export const useIchn = create<State & Actions>((set) => ({
         set(state => {
             let currentFile = state.currentFile;
 
-            console.log(currentFile, state.tabs[0])
+            if (currentFile?.path === state.tabs[id]) {
+                currentFile = !state.tabs.length ? undefined : find(state.fs, state.tabs[state.tabs.length - 1]) as File;
 
-            if (currentFile?.path === state.tabs[0]) {
-                currentFile = undefined;
+                console.log(currentFile)
             }
 
             return {
