@@ -74,15 +74,16 @@ export const useIchn = create<State & Actions>((set) => ({
         set(state => {
             let currentFile = state.currentFile;
 
-            if (currentFile?.path === state.tabs[id]) {
-                currentFile = !state.tabs.length ? undefined : find(state.fs, state.tabs[state.tabs.length - 1]) as File;
+            const tab = state.tabs[id]
+            const tabs = state.tabs.toSpliced(id, 1)
 
-                console.log(currentFile)
+            if (currentFile?.path === tab) {
+                currentFile = !tabs.length ? undefined : find(state.fs, tabs[tabs.length - 1]) as File;
             }
 
             return {
                 currentFile: currentFile,
-                tabs: state.tabs.toSpliced(id, 1)
+                tabs: tabs
             }
         })
 }))
