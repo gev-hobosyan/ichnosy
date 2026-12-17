@@ -63,6 +63,14 @@ impl Ichnosy {
         unsafe {
             self.watcher.watch(|event| {
                 if let Ok(mut events) = events_handle.lock() {
+                    let Ok(path) = root.root_path() else {
+                        return Err(FSError::UnexpectedError)
+                    };
+
+                    let mut event = event;
+                    let path = event.path().replace(&path, "");
+                    event.change_path(path);
+
                     if event.event_type() == &FSEventType::FileEdited {
                         let file = match root.find_clone(event.path()) {
                             Ok(FSNode::File(file)) => file,
@@ -81,13 +89,6 @@ impl Ichnosy {
                         let Ok(_) = root.update(event.path()) else {
                             return Err(FSError::UnexpectedError)
                         };
-                        let Ok(path) = root.root_path() else {
-                            return Err(FSError::UnexpectedError)
-                        };
-
-                        let mut event = event;
-                        let path = event.path().replace(&path, "");
-                        event.change_path(path);
 
                         events.push(Event::new_with_data(event, start.elapsed().as_millis() as u32, additional));
                     }
