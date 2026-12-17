@@ -10,6 +10,8 @@ export default function CodeEditor() {
     const events = useIchn(state => state.events)
     const addDir = useIchn(state => state.addDir)
     const addFile = useIchn(state => state.addFile)
+    const updateFile = useIchn(state => state.updateFile)
+    const openFile = useIchn(state => state.openFile)
 
     const [cursorPosition, setCursorPosition] = useState([0, 0])
 
@@ -157,10 +159,14 @@ export default function CodeEditor() {
             setTimeout(() => {
                 if (event.event_type === "dir_created") {
                     addDir(event.path)
-                }
-
-                if (event.event_type === "file_created") {
+                } else if (event.event_type === "file_created") {
                     addFile(event.path)
+                } else if(event.event_type === "file_edited") {
+                    openFile(event.path)
+
+                    updateFile(event.path, event.edits, (edit) => {
+                        setCursorPosition([edit.lineNumber, getVisualLength(edit.line)])
+                    })
                 }
             }, event.timestamp)
         }

@@ -220,8 +220,6 @@ unsafe extern "C-unwind" fn callback(
             .for_each(|((path, flag), id)| {
                 let sliced = path.split("/");
                 if !path.contains("~") && !should_ignore_path(path, &ignore_list) {
-                    println!("Path: {path}");
-
                     // Get the flags from bits
                     let flags = FSEventFlag::from_bits(*flag);
 

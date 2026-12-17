@@ -15,12 +15,12 @@ type State = {
 
 type Actions = {
     setActiveFile: (path: string) => void,
-    updateFile: (path: string, edits: Edit[], closure: (line: number) => void) => void,
+    updateFile: (path: string, edits: Edit[], closure: (edit: Edit) => void) => void,
     openFile: (path: string) => void,
     switchTab: (id: number) => void,
     closeTab: (id: number) => void,
-    addDir: (path: string) => void,
-    addFile: (path: string) => void
+    addDir: (path: string, children?: Record<string, FSNode>) => void,
+    addFile: (path: string, contents?: string) => void,
 }
 
 const file = await getRecFile()
@@ -52,7 +52,7 @@ export const useIchn = create<State & Actions>((set) => ({
     updateFile: (path: string, edits: Edit[], closure) =>
         set(state => {
             update(state.fs, path, edits, closure)
-            return {}
+            return { fsRevision: state.fsRevision + 1 }
         }),
     openFile: (path: string) =>
         set(state => {
@@ -91,15 +91,15 @@ export const useIchn = create<State & Actions>((set) => ({
                 tabs: tabs
             }
         }),
-    addDir: (path: string) =>
+    addDir: (path: string, children = {}) =>
         set(state => {
-            add_dir(state.fs, path, {})
+            add_dir(state.fs, path, children)
 
             return { fsRevision: state.fsRevision + 1 }
         }),
-    addFile: (path: string) =>
+    addFile: (path: string, contents = "") =>
         set(state => {
-            add_file(state.fs, path, "")
+            add_file(state.fs, path, contents)
 
             return { fsRevision: state.fsRevision + 1 }
         })

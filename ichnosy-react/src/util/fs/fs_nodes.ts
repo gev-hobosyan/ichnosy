@@ -87,7 +87,7 @@ export function add_file(node: FSNode, path: string, contents: string) {
     }
 }
 
-export function update(root: Root, path: string, changes: Edit[], closure?: (line: number) => void) {
+export function update(root: Root, path: string, changes: Edit[], closure?: (edit: Edit) => void) {
     let file = find(root, path);
 
     if (file) {
@@ -99,14 +99,14 @@ export function update(root: Root, path: string, changes: Edit[], closure?: (lin
     const lines = file.contents.split("\n")
 
     for (const change of changes) {
-        if (change.type == "add") {
+        if (change.type === "add") {
             lines.splice(change.lineNumber - 1, 0, change.line.replace("\n", ""))
         } else {
             lines.splice(change.lineNumber - 1, 1)
         }
 
         if (closure) {
-            closure(change.lineNumber)
+            closure(change)
         }
     }
 

@@ -70,10 +70,10 @@ export class Event {
         const _edits: any[] = event[3]
         const edits: Edit[] = []
 
-        if (event[1] == "file_edited") {
+        if (this.event_type === "file_edited") {
             for (let i = 0; i < _edits.length; i += 3) {
                 edits.push({
-                    type: _edits[i] == 0 ? "remove" : "add",
+                    type: _edits[i] === 0 ? "remove" : "add",
                     lineNumber: _edits[i + 1],
                     line: _edits[i + 2]
                 })
