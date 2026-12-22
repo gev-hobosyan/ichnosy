@@ -18,7 +18,7 @@ export default function SidePanel() {
         } else if(node instanceof Root || node instanceof Dir) {
             return (
                 <li key={entry}>
-                    <details>
+                    <details open>
                         <summary>
                             <div className="flex items-center gap-1 hover:bg-gray/30 rounded-2xl px-1 mt-1.5 transition-colors duration-150">
                                 <Folder className="w-4 h-4 stroke-gray fill-gray" />{entry}
@@ -42,7 +42,7 @@ export default function SidePanel() {
             <div className="w-[17%] h-full px-2 overflow-x-scroll py-2 text-[16px]">
                 <ul className="file-tree m-0 p-0 z-10">
                     <li>
-                        <details>
+                        <details open>
                             <summary>
                                 <div className="flex items-center gap-1 bg-mint/12 px-2 rounded-lg">
                                     <Folder className="w-4 h-4 stroke-mint fill-mint" /> src

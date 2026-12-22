@@ -11,6 +11,7 @@ import {
     FolderPlus,
     Folders
 } from "lucide-react";
+import clock from "../util/clock.ts";
 
 export default function EventTimeline() {
     const barWidth = 4
@@ -24,6 +25,7 @@ export default function EventTimeline() {
     const [width, setWidth] = useState(0)
 
     const timelineRef = useRef<SVGSVGElement>(null)
+    const playheadRef = useRef<HTMLDivElement>(null)
 
     useLayoutEffect(() => {
         const svg = timelineRef.current
@@ -38,7 +40,7 @@ export default function EventTimeline() {
         observer.observe(svg)
 
         return () => observer.disconnect()
-    }, []);
+    }, [timelineRef]);
 
     const { count, margin, markers } = useMemo(() => {
         const duration = metadata.duration
@@ -57,8 +59,20 @@ export default function EventTimeline() {
         return { count, margin, markers }
     }, [metadata, events, width])
 
+    useLayoutEffect(() => {
+        const tick = (time: number) => {
+            if (playheadRef.current) {
+                const x = margin + ( time / metadata.duration ) * (count * step - gap);
+
+                playheadRef.current.style.transform = `translateX(${x}px)`
+            }
+        }
+
+        return clock.subscribe(tick)
+    }, [playheadRef, metadata.duration, margin, step, count, gap]);
+
     return (
-        <div className="w-full h-full bg-darker rounded-b-main border border-white-transparent shadow-timeline py-1.5">
+        <div className="w-full h-full bg-darker rounded-b-main border border-white-transparent shadow-timeline py-1.5 relative">
             <svg className="w-full h-full" ref={timelineRef}>
                 {
                     Array.from({length: count}).map((_, id) => {
@@ -76,6 +90,7 @@ export default function EventTimeline() {
                     })
                 }
             </svg>
+            <div ref={playheadRef} className="absolute w-1 h-full bg-mint top-0 left-0 will-change-transform" />
         </div>
     )
 }

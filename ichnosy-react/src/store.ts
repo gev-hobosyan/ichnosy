@@ -2,6 +2,7 @@ import {create} from "zustand";
 import {add_dir, add_file, File, find, type FSNode, reconstruct, type Root, update} from "./util/fs/fs_nodes.ts";
 import getRecFile, {replaceEscapeChars} from "./util/getRecFile.ts";
 import {type Edit, Event, Metadata} from "./types";
+import clock from "./util/clock.ts";
 
 type State = {
     initial: Root,
@@ -36,6 +37,9 @@ const events: Event[] = lines.slice(1, lines.length)
     .map(line => (
         new Event(line)
     ))
+
+clock.duration = metadata.duration
+clock.play()
 
 export const useIchn = create<State & Actions>((set) => ({
     initial,

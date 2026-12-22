@@ -4,6 +4,7 @@ import { Virtuoso } from "react-virtuoso";
 import getVisualLength from "../util/getVisualLength.ts";
 import { type KeyboardEvent } from "react";
 import TabList from "./TabList.tsx";
+import clock from "../util/clock.ts";
 
 export default function CodeEditor() {
     const file = useIchn(state => state.currentFile?.contents)
@@ -155,8 +156,13 @@ export default function CodeEditor() {
     }, [])
 
     useEffect(() => {
-        for (const event of events) {
-            setTimeout(() => {
+        let sorted = [...events].sort((a, b) => a.timestamp - b.timestamp)
+        let next = 0
+
+        return clock.subscribe((time) => {
+            while (next < sorted.length && sorted[next].timestamp <= time) {
+                const event = sorted[next++]
+
                 if (event.event_type === "dir_created") {
                     addDir(event.path)
                 } else if (event.event_type === "file_created") {
@@ -168,8 +174,8 @@ export default function CodeEditor() {
                         setCursorPosition([edit.lineNumber, getVisualLength(edit.line)])
                     })
                 }
-            }, event.timestamp)
-        }
+            }
+        })
     }, [])
 
     return (
