@@ -1,4 +1,5 @@
-struct MinHeap<T>
+#[derive(Debug)]
+pub(crate) struct MinHeap<T>
 where T: PartialEq + PartialOrd + Clone {
     elements: Vec<T>
 }
@@ -44,9 +45,19 @@ where T: PartialEq + PartialOrd + Clone {
 
         if let Some(index) = index {
             self.delete_by_index(index);
-        } else {
-            return;
         }
+    }
+
+    pub fn pop(&mut self) -> Option<T> {
+        if self.elements.is_empty() {
+            return None;
+        }
+
+        let res = self.elements.remove(0);
+
+        self.heapify();
+
+        Some(res)
     }
 
     fn delete_by_index(&mut self, index: usize) {
@@ -65,29 +76,7 @@ where T: PartialEq + PartialOrd + Clone {
 
         self.elements.pop();
 
-        let mut index = index;
-        let mut smallest;
-
-        loop {
-            let left = 2 * index + 1;
-            let right = 2 * index + 2;
-            smallest = index;
-
-            if left < self.elements.len() && self.elements[left] < self.elements[smallest] {
-                smallest = left;
-            }
-
-            if right < self.elements.len() && self.elements[right] < self.elements[smallest] {
-                smallest = right;
-            }
-
-            if smallest != index {
-                self.elements.swap(index, smallest);
-                index = smallest;
-            } else {
-                break;
-            }
-        }
+        self.heapify_from(index)
     }
 
     pub fn peek(&self) -> Option<&T> {
